@@ -3,117 +3,62 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#0c0b0a">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>妆奁 · 面膜唱片架</title>
+<title>妆奁 · 面膜</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<div class="ambient" aria-hidden="true"><i class="g1"></i><i class="g2"></i><div class="grain"></div></div>
-
-<!-- ================= 1. 唱片架 LIBRARY ================= -->
-<section class="view view-library is-active" id="vLibrary" aria-label="品牌唱片架">
-  <header class="lib-head">
-    <div class="lib-title">
-      <span class="eyebrow">妆奁 RECORDS</span>
-      <h1>面膜唱片架</h1>
-    </div>
-    <div class="lib-tools">
-      <button class="seg" id="modeBtn" aria-label="切换浏览方式"><span data-m="flow" class="on">架</span><span data-m="crate">箱</span></button>
-      <button class="icon-btn" id="shelfBtn" aria-label="切换层板材质" title="层板材质"><svg viewBox="0 0 24 24"><path d="M3 15h18v3H3zM6 18v3M18 18v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
-    </div>
-  </header>
-
-  <div class="stage" id="stage">
-    <div class="shelf" id="shelf"><span class="shelf-name" id="shelfName">胡桃木</span></div>
+<header class="top">
+  <button class="back" id="back" aria-label="返回全部品牌" hidden>
+    <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>全部品牌</span>
+  </button>
+  <h1 id="title">我的面膜</h1>
+  <div class="seg" id="seg" role="tablist" aria-label="浏览方式">
+    <button data-m="flow" class="on" aria-label="封面流">
+      <svg viewBox="0 0 24 24"><path d="M2 7l4 1.5v7L2 17zM22 7l-4 1.5v7l4 1.5zM8 5h8v14H8z" fill="currentColor"/></svg>
+    </button>
+    <button data-m="stack" aria-label="叠放">
+      <svg viewBox="0 0 24 24"><path d="M4 5h16l-2 4H6zM4 11h16l-2 4H6zM4 17h16l-2 3H6z" fill="currentColor"/></svg>
+    </button>
   </div>
+</header>
 
-  <footer class="lib-foot">
-    <div class="np-line" id="libInfo">
-      <b id="libBrand"></b>
-      <span id="libMeta"></span>
-    </div>
-    <div class="dots" id="libDots"></div>
-    <p class="hint" id="libHint">左右滑动翻唱片 · 轻点封套打开</p>
-  </footer>
-</section>
+<main>
+  <!-- 封面流：横向 Cover Flow + 镜面倒影 -->
+  <section class="flow" id="flow" aria-label="封面流">
+    <div class="flow-track" id="flowTrack"></div>
+    <div class="caption" id="caption"><b id="capMain"></b><span id="capSub"></span></div>
+  </section>
 
-<!-- ================= 2. 打开品牌盒 ALBUM ================= -->
-<section class="view view-album" id="vAlbum" aria-label="品牌专辑">
-  <header class="topbar">
-    <button class="back" id="albumBack" aria-label="返回唱片架"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>唱片架</span></button>
-    <span class="topbar-cat" id="albumCat"></span>
-  </header>
-  <div class="album-scroll" id="albumScroll">
-    <div class="album-hero">
-      <div class="hero-disc" id="heroDisc"></div>
-      <div class="hero-sleeve" id="heroSleeve"></div>
-    </div>
-    <div class="album-meta">
-      <span class="eyebrow" id="albumEn"></span>
-      <h2 id="albumTitle"></h2>
-      <p class="tagline" id="albumTag"></p>
-      <p class="album-stats" id="albumStats"></p>
-      <button class="play-all" id="playAll"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>从 A1 开始</button>
-    </div>
-    <div class="inner-sleeve" id="tracklist"></div>
-    <p class="credits" id="albumCredits"></p>
-  </div>
-</section>
+  <!-- 叠放：竖向 3D 叠放，书脊写名字 -->
+  <section class="stack" id="stack" aria-label="叠放" hidden>
+    <div class="stack-list" id="stackList"></div>
+    <p class="stack-hint" id="stackHint">以封面呈现你的面膜，轻点一张开始。</p>
+  </section>
+</main>
 
-<!-- ================= 3. 正在敷 NOW PLAYING ================= -->
-<section class="view view-player" id="vPlayer" aria-label="正在敷">
-  <header class="topbar">
-    <button class="back" id="playerBack" aria-label="返回专辑"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <span class="topbar-cat" id="playerCat"></span>
-    <span class="topbar-gap"></span>
-  </header>
-
-  <div class="player-body">
-    <div class="pack-wrap">
-      <div class="pack" id="pack"><img id="packImg" alt=""></div>
-      <div class="pack-shelf"></div>
-    </div>
-
-    <div class="np-text">
-      <span class="np-track" id="npTrack"></span>
-      <h3 id="npName"></h3>
-      <p id="npSub"></p>
-    </div>
-
-    <div class="deck" id="deck">
-      <div class="platter">
-        <div class="record" id="record">
-          <div class="grooves"></div>
-          <div class="label" id="recLabel"><span class="lb-brand" id="lbBrand"></span><span class="lb-name" id="lbName"></span><span class="lb-side" id="lbSide"></span><i class="spindle"></i></div>
-        </div>
-        <div class="sheen"></div>
-        <svg class="progress" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49" id="progRing"/></svg>
-      </div>
-      <div class="tonearm" id="tonearm" aria-label="拖动唱针落到唱片上开始敷面膜">
-        <div class="arm-base"></div>
-        <div class="arm" id="arm"><i class="arm-rod"></i><i class="arm-head"></i></div>
+<!-- 单品详情 -->
+<div class="sheet-mask" id="mask"></div>
+<section class="sheet" id="sheet" aria-label="面膜详情" aria-hidden="true">
+  <div class="grab"></div>
+  <div class="sheet-img" id="sImgWrap"><img id="sImg" alt=""></div>
+  <div class="sheet-body">
+    <span class="s-brand" id="sBrand"></span>
+    <h2 id="sName"></h2>
+    <p class="s-en" id="sEn"></p>
+    <div class="chips" id="sChips"></div>
+    <div class="stock">
+      <div><b id="sLeft">0</b><span>片在库</span></div>
+      <div class="stock-btns">
+        <button id="sMinus" aria-label="用掉一片">敷一片</button>
+        <button id="sPlus" class="ghost" aria-label="补货一盒">补一盒</button>
       </div>
     </div>
-
-    <div class="np-status">
-      <span class="timer" id="timer">15:00</span>
-      <span class="status-hint" id="statusHint">把唱针拖到唱片上，开始敷 15 分钟</span>
-    </div>
-
-    <div class="np-stats">
-      <div><b id="stLeft"></b><span>剩余片数</span></div>
-      <div><b id="stEff"></b><span>功效</span></div>
-      <div><b id="stDays"></b><span>保质期还剩</span></div>
-    </div>
-
-    <div class="np-nav">
-      <button id="prevTrack" aria-label="上一款"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5L9 12l10 7z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button>
-      <button id="toggleDrop" class="big" aria-label="落针 / 抬针"><svg viewBox="0 0 24 24" id="dropIcon"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button>
-      <button id="nextTrack" aria-label="下一款"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button>
-    </div>
+    <a class="s-src" id="sSrc" target="_blank" rel="noopener">图片来源</a>
   </div>
 </section>
 

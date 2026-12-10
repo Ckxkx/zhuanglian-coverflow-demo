@@ -1,347 +1,210 @@
-/* 妆奁 · 面膜唱片架 — Sleeve × 谜底黑胶
-   一个品牌 = 一张专辑（品牌盒）。唱片架上翻封套 → 打开封套，黑胶滑出，内页是这个品牌全部面膜（曲目）
-   → 点一款进入「正在敷」：上方是面膜袋（Sleeve 层板），下方唱机；把唱针拖到唱片上开始 15 分钟。 */
-"use strict";
+/* 妆奁 · 面膜 v9 — 封面流 + 叠放，专门记录面膜 */
 (function(){
+"use strict";
 var BR = window.BRANDS || [];
 var $ = function(id){ return document.getElementById(id); };
-var root = document.documentElement;
-var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+var KEY = "zl-mask-v9";
 
-/* ---------------- my stash (demo inventory, persisted) ---------------- */
-var STORE_KEY = "zl-vinyl-stash-v1";
-var stash = {};
-try{ stash = JSON.parse(localStorage.getItem(STORE_KEY) || "{}"); }catch(e){ stash = {}; }
-function hash(s){ var h = 2166136261; for (var i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h,16777619); } return h>>>0; }
-function inv(b,p){
-  var k = b.id+"/"+p.slug;
-  if (!stash[k]){
-    var h = hash(k), tot = p.pieces || 5;
-    stash[k] = { left: 1 + (h % tot), total: tot, days: 30 + (h>>>5) % 600, done: 0 };
+/* ---------- 记录：库存 + 敷过的日期 ---------- */
+var db = (function(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } })();
+db.stock = db.stock || {}; db.log = db.log || [];
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){} }
+function hash(s){ var h=2166136261; for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619);} return h>>>0; }
+function pid(b,p){ return b.id+"/"+p.slug; }
+function stock(b,p){ var k=pid(b,p); if(db.stock[k]==null) db.stock[k] = hash(k)%4 ? (hash(k)%9) : 0; return db.stock[k]; }
+function brandStock(b){ return b.products.reduce(function(n,p){ return n+stock(b,p); },0); }
+function lastUsed(k){ for(var i=db.log.length-1;i>=0;i--) if(db.log[i].k===k) return db.log[i].t; return null; }
+function ago(t){ var d=Math.floor((Date.now()-t)/864e5); return d<=0?"今天":d===1?"昨天":d+"天前"; }
+
+/* ---------- 颜色 ---------- */
+function rgb(h){ h=h.replace("#",""); var n=parseInt(h,16); return [n>>16&255,n>>8&255,n&255]; }
+function lum(h){ var c=rgb(h).map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);}); return .2126*c[0]+.7152*c[1]+.0722*c[2]; }
+function mix(a,b,t){ var x=rgb(a),y=rgb(b); return "#"+x.map(function(v,i){ return Math.round(v+(y[i]-v)*t).toString(16).padStart(2,"0"); }).join(""); }
+function vars(b,idx){
+  var c0=b.colors[0], c1=b.colors[1]||c0;
+  if(idx!=null){ // 单品封面：同一品牌里每款换一点色调，像同一张专辑的不同单曲
+    var t=(idx%4)/6; c0 = idx%2 ? mix(c0,c1,.5+t) : mix(c0,"#000000",t*.6);
   }
-  return stash[k];
+  var ink = lum(c0) > .45 ? "#111" : "#fff";
+  return "--c0:"+c0+";--c1:"+mix(c1,"#ffffff",.15)+";--c0d:"+mix(c0,"#000000",.35)+";--ink:"+ink;
 }
-function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(stash)); }catch(e){} }
-function daysText(d){ return d >= 365 ? (Math.floor(d/365)+"年"+(d%365>=30?Math.floor(d%365/30)+"个月":"")) : d >= 60 ? Math.floor(d/30)+"个月" : d+"天"; }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+function shortName(n){ return String(n).replace(/（.*?）|\(.*?\)/g,"").replace(/面膜$/,"").trim() || n; }
 
-/* ---------------- colour helpers ---------------- */
-function hexRgb(h){ h=h.replace("#",""); if(h.length===3) h=h.replace(/./g,"$&$&"); var n=parseInt(h,16); return [n>>16&255,n>>8&255,n&255]; }
-function lum(h){ var c=hexRgb(h).map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);}); return .2126*c[0]+.7152*c[1]+.0722*c[2]; }
-function mix(a,b,t){ var x=hexRgb(a),y=hexRgb(b); return "#"+x.map(function(v,i){ return Math.round(v+(y[i]-v)*t).toString(16).padStart(2,"0"); }).join(""); }
-function deep(h){ return lum(h) > .35 ? mix(h,"#000000",.45) : h; }
-function setBrandVars(el,b){
-  var c1=b.colors[0], c2=b.colors[1]||mix(c1,"#ffffff",.4);
-  el.style.setProperty("--bc1", c1);
-  el.style.setProperty("--bc1d", deep(c1));
-  el.style.setProperty("--bt", lum(c1) > .45 ? "#1c1a17" : "#ffffff");
-  el.style.setProperty("--vc1", mix(c1,"#000000",.15));
-  el.style.setProperty("--vc2", mix(c1,"#000000",.55));
+function brandCover(b){
+  var p = b.products[b.hero||0];
+  return '<div class="cover brand" style="'+vars(b)+'"><div class="bg"></div>'+
+    '<span class="tag">'+b.products.length+' 款</span>'+
+    '<img class="prod" src="'+p.thumb.replace("-t.webp",".webp")+'" alt="" loading="lazy" draggable="false">'+
+    '<div class="t"><b>'+esc(b.cn)+'</b><i>'+esc(b.en)+'</i></div></div>';
 }
-function setAmbient(b){
-  var c1=b.colors[0], c2=b.colors[1]||c1;
-  if (lum(c1) < .03){ var t=c1; c1=c2; c2=t; }
-  root.style.setProperty("--c1", lum(c1)>.6 ? mix(c1,"#888888",.5) : c1);
-  root.style.setProperty("--c2", lum(c2)>.6 ? mix(c2,"#999999",.4) : c2);
-  var m=document.querySelector('meta[name="theme-color"]'); if(m) m.content="#0c0b0a";
+function prodCover(b,p,i){
+  return '<div class="cover" style="'+vars(b,i)+'"><div class="bg"></div>'+
+    '<span class="tag">'+esc(p.eff||"")+'</span>'+
+    '<img class="prod" src="'+p.thumb+'" data-hi="'+p.img+'" alt="" loading="lazy" draggable="false">'+
+    '<div class="t"><b style="font-size:calc(var(--s) * .085)">'+esc(shortName(p.cn))+'</b><i>'+esc(b.en)+'</i></div></div>';
 }
 
-/* ---------------- sleeve (brand box) markup ---------------- */
-function heroIdx(b){ return b.hero != null ? b.hero : 0; }
-function sleeveHTML(b, i){
-  var p = b.products[heroIdx(b)];
-  var cat = "ZL-" + String(i+1).padStart(3,"0");
-  var hi = heroIdx(b), side = (b.side || [0,1,2].filter(function(x){ return x!==hi; }).slice(0,2)).map(function(x){ return b.products[x]; }).filter(Boolean);
-  var imgs = "";
-  side.forEach(function(s,k){ imgs += '<img class="side '+(k?"r":"l")+(s.cut?"":" mul")+'" src="'+s.thumb+'" alt="" loading="lazy" decoding="async">'; });
-  imgs += '<img class="'+(p.cut?"":"mul")+'" src="'+p.img+'" alt="" decoding="async">';
-  return '<div class="sleeve">'+
-    '<div class="s-art">'+imgs+'</div>'+
-    (b.logo ? '<img class="s-logo" src="'+b.logo+'" alt="">' : '')+
-    '<span class="s-count">'+b.products.length+' 款</span>'+
-    '<div class="s-band"><div><b>'+b.cn+'</b><small>'+b.en+'</small></div><div class="cat">'+cat+'<br>SIDE A/B</div></div>'+
-    '<i class="s-wear"></i><i class="s-pe"></i>'+
-  '</div>';
+/* ---------- 状态 ---------- */
+var mode = "flow", brand = null, items = [], pos = 0, target = 0, S = 0;
+
+function build(){
+  items = brand ? brand.products.map(function(p,i){ return {b:brand,p:p,i:i}; }) : BR.map(function(b){ return {b:b}; });
+  $("title").textContent = brand ? brand.cn : "我的面膜";
+  $("back").hidden = !brand;
+  $("stackHint").textContent = brand ? "轻点一款，记一笔今天敷了它。" : "以封面呈现你的面膜，轻点一张开始。";
+  buildFlow(); buildStack();
 }
-function discHTML(b){ return '<div class="vinyl colour" style="width:100%;height:100%"><div class="v-label" style="--vl:'+b.colors[0]+'"></div></div>'; }
 
-/* ================= LIBRARY ================= */
-var stage = $("stage"), recs = [], cur = 0, mode = "flow";
-var startHash = (location.hash||"").replace("#","");
-BR.forEach(function(b,i){
-  var el = document.createElement("div");
-  el.className = "rec";
-  setBrandVars(el,b);
-  el.innerHTML = '<div class="disc-peek">'+discHTML(b)+'</div>'+sleeveHTML(b,i)+
-                 '<div class="reflect">'+sleeveHTML(b,i)+'</div><button class="tap" aria-label="打开 '+b.cn+'"></button>';
-  el.querySelector(".disc-peek .vinyl").style.setProperty("--vc1", mix(b.colors[0],"#000",.15));
-  el.querySelector(".disc-peek .vinyl").style.setProperty("--vc2", mix(b.colors[0],"#000",.6));
-  el.querySelector(".tap").addEventListener("click", function(){ if (dragMoved) return; if (i===cur) openAlbum(i); else go(i); });
-  stage.appendChild(el); recs.push(el);
-  var d = document.createElement("i"); $("libDots").appendChild(d);
-  if (b.id === startHash) cur = i;
-});
-
-function layout(){
-  var n = recs.length, sw = recs[0] ? recs[0].offsetWidth : 260;
-  recs.forEach(function(el,i){
-    var d = i - cur - dragOff, ad = Math.abs(d), t, z = 100 - Math.round(ad*10), op = 1;
-    if (mode === "flow"){
-      if (ad < 1){ t = "translateX("+(d*sw*.62)+"px) translateZ("+(-ad*sw*.45)+"px) rotateY("+(-d*58)+"deg)"; }
-      else { var s = d>0?1:-1; t = "translateX("+(s*(sw*.62 + (ad-1)*sw*.26))+"px) translateZ("+(-sw*.45-(ad-1)*20)+"px) rotateY("+(-s*58)+"deg)"; }
-      if (ad > 4.5) op = 0;
-      el.style.filter = ad > .5 ? "brightness("+Math.max(.45,1-ad*.16)+")" : "none";
-    } else { /* crate: 谜底黑胶 3D picker — records standing in a crate, tilted back */
-      if (d >= 0){ t = "translateY("+(-d*sw*.16)+"px) translateZ("+(-d*sw*.34)+"px) rotateX("+(d? 24:0)+"deg)"; op = d>5?0:1; el.style.filter = "brightness("+Math.max(.35,1-d*.14)+") blur("+Math.max(0,d-2)*1.2+"px)"; }
-      else { t = "translateY("+(-d*sw*1.15)+"px) translateZ("+(-d*30)+"px) rotateX("+(d*30)+"deg)"; op = Math.max(0,1+d*1.2); el.style.filter="none"; z = 200; }
-    }
-    el.style.transform = t; el.style.opacity = op; el.style.zIndex = z;
-    el.classList.toggle("is-centre", Math.round(cur+dragOff)===i && !dragging);
-  });
-  var dots = $("libDots").children;
-  for (var k=0;k<dots.length;k++) dots[k].classList.toggle("on", k===cur);
+/* ---------- 封面流 ---------- */
+var track = $("flowTrack"), nodes = [];
+function size(){ var w=innerWidth, h=innerHeight; S = Math.round(Math.min(w*0.64, h*0.44, 440)); }
+function buildFlow(){
+  size();
+  track.innerHTML = items.map(function(it,i){
+    return '<div class="fi" data-i="'+i+'" style="--s:'+S+'px">'+(it.p?prodCover(it.b,it.p,it.i):brandCover(it.b))+'<div class="shade"></div></div>';
+  }).join("");
+  nodes = [].slice.call(track.children);
+  pos = target = 0; render(); caption();
 }
-function info(){
-  var b = BR[cur]; if (!b) return;
-  var line = $("libInfo"); line.classList.add("fade");
-  setTimeout(function(){
-    $("libBrand").textContent = b.cn;
-    $("libBrand").setAttribute("data-en", b.en);
-    var left = b.products.reduce(function(a,p){ return a + inv(b,p).left; },0);
-    $("libMeta").textContent = b.en + " · " + b.products.length + " 款 · 库存 " + left + " 片";
-    line.classList.remove("fade");
-  },160);
-  setAmbient(b);
-  history.replaceState(null,"","#"+b.id);
-}
-function go(i){ cur = Math.max(0, Math.min(BR.length-1, i)); layout(); info(); }
-
-/* drag / swipe with inertia */
-var dragging=false, dragOff=0, dragMoved=false, sx=0, sy=0, lastX=0, lastT=0, vel=0;
-stage.addEventListener("pointerdown", function(e){
-  dragging = true; dragMoved = false; sx = e.clientX; sy = e.clientY; lastX = mode==="flow"?e.clientX:e.clientY; lastT = performance.now(); vel = 0;
-  recs.forEach(function(r){ r.style.transition = "none"; });
-});
-window.addEventListener("pointermove", function(e){
-  if (!dragging) return;
-  var dx = e.clientX - sx, dy = e.clientY - sy, sw = recs[0].offsetWidth;
-  var delta = mode==="flow" ? -dx/(sw*.55) : dy/(sw*.5);
-  if (Math.abs(dx)+Math.abs(dy) > 6) dragMoved = true;
-  dragOff = Math.max(-cur-.4, Math.min(BR.length-1-cur+.4, delta));
-  var now = performance.now(), p = mode==="flow"?e.clientX:e.clientY;
-  vel = (p - lastX) / Math.max(1, now-lastT); lastX = p; lastT = now;
-  layout();
-});
-window.addEventListener("pointerup", function(){
-  if (!dragging) return; dragging = false;
-  recs.forEach(function(r){ r.style.transition = ""; });
-  var fling = mode==="flow" ? -vel*1.6 : vel*1.6;
-  var target = Math.round(cur + dragOff + (Math.abs(vel)>.35 ? fling : 0));
-  dragOff = 0; go(target);
-  setTimeout(function(){ dragMoved = false; }, 40);
-});
-stage.addEventListener("wheel", function(e){
-  e.preventDefault(); if (wheelLock) return;
-  var d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-  if (Math.abs(d) < 8) return; wheelLock = true; setTimeout(function(){ wheelLock=false; }, 260);
-  go(cur + (d>0?1:-1));
-},{passive:false});
-var wheelLock=false;
-window.addEventListener("keydown", function(e){
-  if (view === "lib"){
-    if (e.key==="ArrowRight"||e.key==="ArrowDown") go(cur+1);
-    else if (e.key==="ArrowLeft"||e.key==="ArrowUp") go(cur-1);
-    else if (e.key==="Enter"||e.key===" ") openAlbum(cur);
-  } else if (e.key==="Escape"){ view==="player" ? closePlayer() : closeAlbum(); }
-});
-
-$("modeBtn").addEventListener("click", function(){
-  mode = mode==="flow" ? "crate" : "flow";
-  document.body.classList.toggle("mode-crate", mode==="crate");
-  [].forEach.call(this.children, function(s){ s.classList.toggle("on", s.dataset.m===mode); });
-  $("libHint").textContent = mode==="flow" ? "左右滑动翻唱片 · 轻点封套打开" : "上下拨动唱片箱 · 轻点最前面那张打开";
-  stage.style.perspectiveOrigin = mode==="flow" ? "50% 45%" : "50% 0%";
-  layout();
-});
-var finishes = [["walnut","胡桃木"],["maple","枫木"],["black","黑色"],["alu","铝"]], fi = 0;
-try{ fi = +(localStorage.getItem("zl-shelf")||0) % finishes.length; }catch(e){}
-function applyShelf(flash){
-  var s = $("shelf"); s.dataset.f = finishes[fi][0]; $("shelfName").textContent = finishes[fi][1];
-  if (flash){ s.classList.add("flash"); clearTimeout(applyShelf.t); applyShelf.t = setTimeout(function(){ s.classList.remove("flash"); },1200); }
-  document.querySelectorAll(".pack-shelf").forEach(function(p){ p.style.background = getComputedStyle(s).backgroundImage; });
-}
-$("shelfBtn").addEventListener("click", function(){ fi = (fi+1)%finishes.length; try{localStorage.setItem("zl-shelf",fi);}catch(e){} applyShelf(true); });
-
-/* ================= ALBUM ================= */
-var view = "lib", ab = null, abIdx = 0;
-var vLib = $("vLibrary"), vAlb = $("vAlbum"), vPl = $("vPlayer");
-
-function openAlbum(i){
-  ab = BR[i]; abIdx = i; view = "album";
-  setBrandVars(vAlb, ab); setBrandVars(vPl, ab);
-  $("heroSleeve").innerHTML = sleeveHTML(ab,i);
-  $("heroDisc").innerHTML = discHTML(ab);
-  var v = $("heroDisc").querySelector(".vinyl");
-  v.style.setProperty("--vc1", mix(ab.colors[0],"#000",.15)); v.style.setProperty("--vc2", mix(ab.colors[0],"#000",.6));
-  if (ab.logo){ var li = document.createElement("img"); li.src = ab.logo_label || ab.logo; $("heroDisc").querySelector(".v-label").appendChild(li); }
-  $("albumCat").textContent = "ZL-"+String(i+1).padStart(3,"0")+" · "+ab.products.length+" TRACKS";
-  $("albumEn").textContent = ab.en;
-  $("albumTitle").textContent = ab.cn;
-  $("albumTag").textContent = ab.tagline || "";
-  var left = ab.products.reduce(function(a,p){ return a+inv(ab,p).left; },0);
-  $("albumStats").textContent = ab.products.length + " 款 · 库存 " + left + " 片 · 每片约 15 分钟";
-  renderTracks();
-  $("albumCredits").textContent = "产品图来源：" + (ab.credit || "品牌官方") + "。仅用于个人原型演示，商标与图片版权归品牌所有。库存与保质期为演示数据。";
-
-  /* fly the sleeve from the shelf into the album hero (FLIP) */
-  var from = recs[i].querySelector(".sleeve").getBoundingClientRect();
-  vLib.classList.add("is-behind");
-  vAlb.classList.add("is-active"); vAlb.classList.remove("is-open");
-  $("albumScroll").scrollTop = 0;
-  var hs = $("heroSleeve"), to = hs.getBoundingClientRect();
-  if (!reduce && to.width){
-    var sx = from.width/to.width, tx = from.left - to.left, ty = from.top - to.top;
-    hs.style.transition = "none"; hs.style.transformOrigin = "0 0";
-    hs.style.transform = "translate("+tx+"px,"+ty+"px) scale("+sx+")";
-    hs.getBoundingClientRect();
-    hs.style.transition = "transform .7s cubic-bezier(.22,.9,.28,1)";
-    hs.style.transform = "none";
+function render(){
+  for(var i=0;i<nodes.length;i++){
+    var d=i-pos, a=Math.abs(d), sg=d<0?-1:1, n=Math.min(a,1);
+    if(a>9){ nodes[i].style.visibility="hidden"; continue; }
+    nodes[i].style.visibility="";
+    var x = sg*(n*S*0.52 + Math.max(a-1,0)*S*0.13);
+    var z = -n*S*0.4;
+    var r = -sg*n*68;
+    nodes[i].style.transform = "translate3d("+x+"px,0,"+z+"px) rotateY("+r+"deg)";
+    nodes[i].style.zIndex = 1000-Math.round(a*10);
+    nodes[i].lastChild.style.opacity = Math.min(a*0.18,0.55);
   }
-  setTimeout(function(){ vAlb.classList.add("is-open"); }, reduce?0:380);
 }
-function closeAlbum(){
-  view = "lib"; vAlb.classList.remove("is-open","is-active"); vLib.classList.remove("is-behind"); info();
+var raf=0;
+function animate(){
+  var diff=target-pos;
+  if(Math.abs(diff)<0.001){ pos=target; render(); raf=0; caption(); return; }
+  pos += diff*0.16; render(); raf=requestAnimationFrame(animate);
 }
-function renderTracks(){
-  var n = ab.products.length, half = Math.ceil(n/2), html = "";
-  ab.products.forEach(function(p,k){
-    if (k===0) html += '<div class="side-h"><b>SIDE A</b><span>'+half+' TRACKS</span></div>';
-    if (k===half) html += '<div class="side-h"><b>SIDE B</b><span>'+(n-half)+' TRACKS</span></div>';
-    var s = inv(ab,p), no = (k<half?"A":"B")+(k<half?k+1:k-half+1);
-    html += '<div class="track'+(s.left<=1?" low":"")+'" data-k="'+k+'" style="--i:'+k+'">'+
-      '<span class="no">'+no+'</span>'+
-      '<span class="thumb"><img src="'+p.thumb+'" alt="" loading="lazy" decoding="async"></span>'+
-      '<span class="ti"><b>'+p.cn+'</b><span>'+(p.eff||"")+(p.en?" · "+p.en:"")+'</span></span>'+
-      '<span class="du">'+s.left+'/'+s.total+' 片<em>'+(s.left<=1?"快用完":daysText(s.days))+'</em></span>'+
-    '</div>';
-  });
-  $("tracklist").innerHTML = html;
-  [].forEach.call($("tracklist").querySelectorAll(".track"), function(t){
-    t.addEventListener("click", function(){ openPlayer(+t.dataset.k); });
-  });
+function go(t){ target=Math.max(0,Math.min(items.length-1,t)); if(!raf) raf=requestAnimationFrame(animate); caption(); }
+function caption(){
+  var it=items[Math.round(target)]; if(!it) return;
+  if(it.p){
+    var k=pid(it.b,it.p), l=lastUsed(k), s=stock(it.b,it.p);
+    $("capMain").textContent = it.p.cn;
+    $("capSub").textContent = s+" 片在库" + (l?" · 上次 "+ago(l):"") ;
+  }else{
+    $("capMain").textContent = it.b.cn+" "+it.b.en;
+    $("capSub").textContent = it.b.products.length+" 款 · 共 "+brandStock(it.b)+" 片在库";
+  }
 }
-$("albumBack").addEventListener("click", closeAlbum);
-$("playAll").addEventListener("click", function(){ openPlayer(0); });
-/* swipe right from the left edge to go back */
-(function(){ var x0=null,y0=0; vAlb.addEventListener("touchstart",function(e){ var t=e.touches[0]; x0 = t.clientX<30?t.clientX:null; y0=t.clientY; },{passive:true});
-  vAlb.addEventListener("touchend",function(e){ if(x0===null) return; var t=e.changedTouches[0]; if(t.clientX-x0>70 && Math.abs(t.clientY-y0)<60) closeAlbum(); x0=null; },{passive:true}); })();
-
-/* ================= PLAYER (正在敷) ================= */
-var tk = 0, playing = false, startAt = 0, elapsed = 0, DURATION = 15*60*1000, tick = null;
-var REST = 8, IN = 25, OUT = 44;            /* tonearm angles: rest, outer groove, inner groove */
-var arm = $("arm"), deck = $("deck");
-
-function openPlayer(k){
-  stopSession(true);
-  tk = (k + ab.products.length) % ab.products.length; view = "player";
-  var p = ab.products[tk], s = inv(ab,p), half = Math.ceil(ab.products.length/2);
-  var no = (tk<half?"A":"B")+(tk<half?tk+1:tk-half+1);
-  var img = $("packImg"); img.className = p.cut ? "cut" : ""; img.src = p.img;
-  var pk = $("pack"); pk.style.animation = "none"; pk.offsetHeight; pk.style.animation = "";
-  $("playerCat").textContent = ab.en.toUpperCase();
-  $("npTrack").textContent = no + "  ·  " + ab.cn;
-  $("npName").textContent = p.cn;
-  $("npSub").textContent = [p.en, p.pieces ? p.pieces+"片/盒" : "", p.price ? "¥"+p.price : ""].filter(Boolean).join(" · ");
-  $("lbBrand").textContent = ab.en.split(" ")[0];
-  $("lbName").textContent = p.short || p.cn.replace(ab.cn,"").replace(/面膜$/,"") || p.cn;
-  $("lbSide").textContent = "SIDE " + no;
-  $("stLeft").textContent = s.left + "/" + s.total;
-  $("stEff").textContent = p.eff || "—";
-  $("stDays").textContent = daysText(s.days);
-  $("timer").textContent = "15:00";
-  $("statusHint").textContent = s.left > 0 ? "把唱针拖到唱片上，开始敷 15 分钟" : "这款已经用完了";
-  [].forEach.call($("tracklist").querySelectorAll(".track"), function(t){ t.classList.toggle("playing", +t.dataset.k===tk); });
-  vPl.classList.add("is-active");
-  applyShelf(false);
-}
-function closePlayer(){ stopSession(true); view = "album"; vPl.classList.remove("is-active"); renderTracks(); [].forEach.call(document.querySelectorAll(".track"),function(t){t.style.opacity=1;t.style.transform="none";}); }
-
-function setArm(a){ arm.style.setProperty("--a", a+"deg"); }
-function startSession(){
-  var p = ab.products[tk], s = inv(ab,p);
-  if (s.left <= 0){ toast("这款已经用完了，补货后再来"); setArm(REST); return; }
-  playing = true; deck.classList.add("playing"); startAt = performance.now() - elapsed;
-  $("dropIcon").innerHTML = '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/>';
-  $("statusHint").textContent = "敷膜中 · 唱针走到最里圈就好了";
-  if (navigator.vibrate) navigator.vibrate(12);
-  crackle();
-  clearInterval(tick); tick = setInterval(update, 1000); update();
-}
-function stopSession(reset){
-  playing = false; deck.classList.remove("playing"); clearInterval(tick);
-  $("dropIcon").innerHTML = '<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>';
-  if (reset){ elapsed = 0; setArm(REST); $("progRing").style.strokeDashoffset = 308; }
-  else { elapsed = performance.now() - startAt; setArm(REST); $("statusHint").textContent = "已暂停 · 再次落针继续"; }
-}
-function update(){
-  elapsed = performance.now() - startAt;
-  var f = Math.min(1, elapsed / DURATION), left = Math.max(0, DURATION - elapsed);
-  var m = Math.floor(left/60000), sec = Math.floor(left%60000/1000);
-  $("timer").textContent = String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0");
-  $("progRing").style.strokeDashoffset = 308*(1-f);
-  setArm(IN + (OUT-IN)*f);
-  if (f >= 1) finish();
-}
-function finish(){
-  var p = ab.products[tk], s = inv(ab,p);
-  s.left = Math.max(0, s.left-1); s.done++; save();
-  stopSession(true);
-  $("stLeft").textContent = s.left + "/" + s.total;
-  $("timer").textContent = "完成";
-  $("statusHint").textContent = "敷完啦，记得洗脸、拍水乳";
-  toast("已记一片 · "+p.cn+" 还剩 "+s.left+" 片");
-}
-$("toggleDrop").addEventListener("click", function(){ if (playing) stopSession(false); else { setArm(IN); setTimeout(startSession, reduce?0:650); } });
-$("prevTrack").addEventListener("click", function(){ openPlayer(tk-1); });
-$("nextTrack").addEventListener("click", function(){ openPlayer(tk+1); });
-$("playerBack").addEventListener("click", closePlayer);
-$("record").addEventListener("click", function(){ if (playing) stopSession(false); });
-
-/* drag the tonearm like a real needle */
+// 拖动
 (function(){
-  var drag=false, piv=null;
-  function ang(e){ var dx=e.clientX-piv.x, dy=e.clientY-piv.y; return Math.atan2(-dx, dy)*180/Math.PI; }
-  arm.addEventListener("pointerdown", function(e){
-    e.preventDefault(); e.stopPropagation(); drag = true; arm.classList.add("dragging"); arm.setPointerCapture(e.pointerId);
-    var r = arm.getBoundingClientRect(), base = document.querySelector(".arm-base").getBoundingClientRect();
-    piv = { x: base.left+base.width/2, y: base.top+base.height/2 };
-    if (playing) stopSession(false);
+  var el=$("flow"), x0=null, p0=0, moved=false, t0=0, lastX=0, v=0;
+  el.addEventListener("pointerdown",function(e){ x0=lastX=e.clientX; p0=target; moved=false; t0=performance.now(); v=0; });
+  el.addEventListener("pointermove",function(e){
+    if(x0==null) return; var dx=e.clientX-x0; if(Math.abs(dx)>6) moved=true;
+    var now=performance.now(); v = (e.clientX-lastX)/Math.max(1,now-t0); t0=now; lastX=e.clientX;
+    target = Math.max(-.4,Math.min(items.length-.6, p0 - dx/(S*0.45)));
+    pos = target; render(); caption();
   });
-  arm.addEventListener("pointermove", function(e){ if(!drag) return; setArm(Math.max(0, Math.min(OUT, ang(e)))); });
-  arm.addEventListener("pointerup", function(e){
-    if(!drag) return; drag=false; arm.classList.remove("dragging");
-    var a = Math.max(0, Math.min(OUT, ang(e)));
-    if (a >= IN-6){ setArm(IN); startSession(); } else setArm(REST);
-  });
+  function up(e){
+    if(x0==null) return; x0=null;
+    if(!moved){
+      var f=e.target.closest&&e.target.closest(".fi"); if(!f) return;
+      var i=+f.dataset.i; if(i===Math.round(target)) tap(i); else go(i); return;
+    }
+    go(Math.round(target - v*6));
+  }
+  el.addEventListener("pointerup",up); el.addEventListener("pointercancel",up);
+  addEventListener("keydown",function(e){ if(mode!=="flow"||sheetOpen) return; if(e.key==="ArrowRight") go(Math.round(target)+1); if(e.key==="ArrowLeft") go(Math.round(target)-1); });
+  el.addEventListener("wheel",function(e){ e.preventDefault(); go(Math.round(target + Math.sign(e.deltaX||e.deltaY))); },{passive:false});
 })();
 
-/* tiny needle-drop crackle (WebAudio, no files) */
-var actx = null;
-function crackle(){
-  try{
-    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
-    var len = actx.sampleRate*0.9, buf = actx.createBuffer(1,len,actx.sampleRate), d = buf.getChannelData(0);
-    for (var i=0;i<len;i++){ var env = Math.exp(-i/(len*.35)); d[i] = (Math.random()<.004 ? (Math.random()*2-1)*.9 : (Math.random()*2-1)*.025)*env; }
-    var src = actx.createBufferSource(), g = actx.createGain(), f = actx.createBiquadFilter();
-    f.type="highpass"; f.frequency.value=900; g.gain.value=.35; src.buffer=buf; src.connect(f); f.connect(g); g.connect(actx.destination); src.start();
-  }catch(e){}
+/* ---------- 叠放 ---------- */
+var stackEl=$("stack"), list=$("stackList"), slabs=[];
+function buildStack(){
+  var W = Math.round(Math.min(innerWidth*0.82, 440));
+  list.innerHTML = items.map(function(it,i){
+    var b=it.b, c0=b.colors[0], sp=it.p? mix(c0,"#000000",.35) : c0;
+    var ink = lum(sp)>.45?"#111":"#fff";
+    var main = it.p ? shortName(it.p.cn) : b.cn, sub = it.p ? stock(b,it.p)+" 片" : b.en;
+    return '<div class="si" data-i="'+i+'" style="--w:'+W+'px"><div class="slab">'+
+      '<div class="spine" style="--sp:'+sp+';--spink:'+ink+'"><b>'+esc(main)+'</b><span>'+esc(sub)+'</span></div>'+
+      '<div class="face">'+(it.p?prodCover(b,it.p,it.i):brandCover(b))+'</div></div></div>';
+  }).join("") + '<div class="stack-fade"></div>';
+  slabs=[].slice.call(list.querySelectorAll(".slab"));
+  stackEl.scrollTop=0; stackFrame();
 }
+function stackFrame(){
+  var H=innerHeight;
+  for(var i=0;i<slabs.length;i++){
+    var r=slabs[i].parentNode.getBoundingClientRect();
+    var t=Math.max(-.2,Math.min(1.2,r.top/H));       // 0 顶部 → 1 底部
+    var face = -90 + (1-t)*125 - 20;                  // 顶部翻开看得到封面，越往下越扁
+    face = Math.max(-170,Math.min(15,face));
+    slabs[i].lastChild.style.transform="rotateX("+face+"deg)";
+    slabs[i].style.opacity = t>1.05?0:1;
+  }
+  $("stackHint").style.opacity = stackEl.scrollTop>40?0:1;
+}
+var sraf=0; stackEl.addEventListener("scroll",function(){ if(!sraf) sraf=requestAnimationFrame(function(){ sraf=0; stackFrame(); }); },{passive:true});
+list.addEventListener("click",function(e){ var s=e.target.closest(".si"); if(s) tap(+s.dataset.i); });
 
-var tt=null;
-function toast(msg){ var t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(tt); tt=setTimeout(function(){ t.classList.remove("show"); },2600); }
+/* ---------- 点开 ---------- */
+function tap(i){
+  var it=items[i];
+  if(!it.p){ brand=it.b; build(); return; }
+  openSheet(it.b,it.p);
+}
+$("back").onclick=function(){ var from=brand; brand=null; build(); var k=BR.indexOf(from); if(k>=0){ pos=target=k; render(); caption(); } };
 
-/* ---------------- boot ---------------- */
-applyShelf(false);
-layout(); info();
-window.addEventListener("resize", layout);
-document.addEventListener("visibilitychange", function(){ if (!document.hidden && playing) update(); });
+/* ---------- 详情 / 记录 ---------- */
+var sheetOpen=false, cur=null;
+function openSheet(b,p){
+  cur={b:b,p:p};
+  $("sImg").src=p.img; $("sBrand").textContent=b.cn+" · "+b.en;
+  $("sName").textContent=p.cn; $("sEn").textContent=p.en||"";
+  $("sSrc").href=p.src||"#"; $("sSrc").style.display=p.src?"":"none";
+  fill(); $("mask").classList.add("on"); $("sheet").classList.add("on"); $("sheet").setAttribute("aria-hidden","false"); sheetOpen=true;
+}
+function fill(){
+  var b=cur.b,p=cur.p,k=pid(b,p),s=stock(b,p),l=lastUsed(k);
+  var n=db.log.filter(function(x){return x.k===k;}).length;
+  $("sLeft").textContent=s;
+  var c=[]; if(p.eff) c.push(p.eff); if(p.pieces) c.push(p.pieces+" 片/盒");
+  c.push(n?"敷过 "+n+" 次":"还没敷过"); if(l) c.push("上次 "+ago(l));
+  $("sChips").innerHTML=c.map(function(x){return "<span>"+esc(x)+"</span>";}).join("")+(s<=1?'<span class="warn">'+(s?"快用完了":"没货了")+'</span>':"");
+  $("sMinus").disabled = s<=0; $("sMinus").style.opacity = s<=0?.4:1;
+}
+function closeSheet(){ $("mask").classList.remove("on"); $("sheet").classList.remove("on"); $("sheet").setAttribute("aria-hidden","true"); sheetOpen=false; refresh(); }
+function refresh(){ caption(); if(mode==="stack") { var st=stackEl.scrollTop; buildStack(); stackEl.scrollTop=st; stackFrame(); } }
+$("mask").onclick=closeSheet;
+$("sMinus").onclick=function(){
+  var k=pid(cur.b,cur.p); if(stock(cur.b,cur.p)<=0) return;
+  db.stock[k]--; db.log.push({k:k,t:Date.now()}); save(); fill(); toast("记下了：今天敷了 "+shortName(cur.p.cn));
+};
+$("sPlus").onclick=function(){
+  var k=pid(cur.b,cur.p); db.stock[k]=stock(cur.b,cur.p)+(cur.p.pieces||5); save(); fill(); toast("补了一盒 +"+(cur.p.pieces||5)+" 片");
+};
+// 下拉关闭
+(function(){ var sh=$("sheet"),y0=null; sh.addEventListener("touchstart",function(e){ if(sh.scrollTop<=0) y0=e.touches[0].clientY; },{passive:true});
+  sh.addEventListener("touchmove",function(e){ if(y0==null) return; var d=e.touches[0].clientY-y0; if(d>0){ sh.style.transition="none"; sh.style.transform="translateY("+d+"px)"; } },{passive:true});
+  sh.addEventListener("touchend",function(e){ if(y0==null) return; var d=e.changedTouches[0].clientY-y0; y0=null; sh.style.transition=""; sh.style.transform=""; if(d>110) closeSheet(); });
+})();
+
+var tt; function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(tt); tt=setTimeout(function(){t.classList.remove("show");},2200); }
+
+/* ---------- 模式切换 ---------- */
+[].forEach.call(document.querySelectorAll("#seg button"),function(btn){
+  btn.onclick=function(){
+    mode=btn.dataset.m;
+    [].forEach.call(document.querySelectorAll("#seg button"),function(x){ x.classList.toggle("on",x===btn); });
+    $("flow").hidden = mode!=="flow"; $("stack").hidden = mode!=="stack";
+    if(mode==="stack") stackFrame(); else { render(); caption(); }
+  };
+});
+var rt; addEventListener("resize",function(){ clearTimeout(rt); rt=setTimeout(function(){ var k=target; buildFlow(); pos=target=k; render(); buildStack(); },150); });
+
+build();
 })();
