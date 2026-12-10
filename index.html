@@ -16,6 +16,19 @@
     overflow-x:hidden;
   }
 
+  /* ---------- living aurora: glow drawn from the centred cover's colours ---------- */
+  .aurora{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+  .aurora i{
+    position:absolute;border-radius:50%;
+    filter:blur(90px);
+    opacity:.30;
+    transition:background-color 1.2s ease;
+  }
+  .aurora .a1{width:70vw;height:70vw;min-width:420px;min-height:420px;left:-14vw;top:-18vw;background-color:var(--g1,#3f7fd0)}
+  .aurora .a2{width:60vw;height:60vw;min-width:360px;min-height:360px;right:-12vw;bottom:-16vw;background-color:var(--g2,#9cc8f2)}
+  .aurora .a3{width:36vw;height:36vw;min-width:220px;min-height:220px;left:38vw;top:34vh;background-color:var(--g1,#3f7fd0);opacity:.14}
+  header,.stage,.hero,.infobar,.hint{position:relative;z-index:1}
+
   /* ---------- minimal top label ---------- */
   .toplabel{
     padding:18px 0 0;text-align:center;
@@ -25,11 +38,10 @@
   .toplabel b{color:#f5f1ea;font-weight:600}
   .toplabel i{color:#c84a3f;font-style:normal}
 
-  /* ---------- stage: full-bleed, near-black ---------- */
+  /* ---------- Cover Flow row (v2 album style, kept) ---------- */
   .stage{
     position:relative;
-    flex:1;
-    min-height:clamp(400px,72vw,560px);
+    min-height:clamp(320px,58vw,440px);
     margin-top:6px;
     perspective:1200px;
     perspective-origin:50% 42%;
@@ -37,9 +49,6 @@
     touch-action:pan-y;
     cursor:grab;
     user-select:none;
-    background:
-      radial-gradient(900px 380px at 50% 0%, rgba(255,255,255,.05), transparent 65%),
-      linear-gradient(180deg,#050505 0%,#000 45%,#0a0a0a 100%);
   }
   .stage:active{cursor:grabbing}
   .floor{
@@ -47,8 +56,6 @@
     height:1px;
     background:linear-gradient(90deg,transparent,rgba(245,241,234,.22),transparent);
   }
-
-  /* ---------- album cover (square 1:1) ---------- */
   .cover{
     position:absolute;left:50%;top:42%;
     width:var(--cw,280px);height:var(--cw,280px);
@@ -64,13 +71,11 @@
     position:absolute;inset:0;overflow:hidden;
     color:#fff;
   }
-  /* gloss, album-sleeve sheen */
   .cover .art::before{
     content:"";position:absolute;inset:0;
     background:linear-gradient(115deg,rgba(255,255,255,.28) 0%,rgba(255,255,255,.05) 28%,transparent 48%,rgba(0,0,0,.14) 100%);
     pointer-events:none;
   }
-  /* big soft motif circle — the album artwork */
   .cover .motif{
     position:absolute;right:-18%;top:-22%;width:78%;height:78%;border-radius:50%;
     background:rgba(255,255,255,.16);
@@ -80,7 +85,6 @@
     content:"";position:absolute;inset:22%;border-radius:50%;
     border:1.5px solid rgba(255,255,255,.55);
   }
-  /* dimming overlay for side covers — opacity only, no filter */
   .cover .shade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
   .cover .cap{
     position:absolute;left:0;right:0;bottom:0;padding:0 18px 18px;
@@ -105,12 +109,139 @@
   .cover.is-centre{box-shadow:0 30px 70px rgba(0,0,0,.8),0 0 0 1px rgba(245,241,234,.18)}
   .cover.is-far{opacity:0;pointer-events:none}
 
-  /* ---------- slim info line (iTunes-style bottom bar) ---------- */
+  /* ---------- hero: sleeve + spinning vinyl (Sleeve / MD Vinyl) ---------- */
+  .hero{
+    display:flex;justify-content:center;
+    padding:26px 16px 6px;
+    perspective:1400px;
+  }
+  .player{
+    --sv:300px;
+    position:relative;
+    width:calc(var(--sv) * 1.48);
+    height:var(--sv);
+    animation:bob 6s ease-in-out infinite;
+  }
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+
+  /* the vinyl disc: slid part-way out to the right, behind the sleeve */
+  .vinyl{
+    position:absolute;left:44%;top:0;
+    width:var(--sv);height:var(--sv);
+    border-radius:50%;
+    background:
+      radial-gradient(circle at 50% 50%, #111 0 30%, #050505 31%),
+      #050505;
+    box-shadow:0 24px 60px rgba(0,0,0,.75), inset 0 0 0 1px rgba(255,255,255,.07);
+    animation:spin 14s linear infinite;
+    z-index:1;
+  }
+  .vinyl::before{ /* concentric grooves */
+    content:"";position:absolute;inset:4%;
+    border-radius:50%;
+    background:repeating-radial-gradient(circle at 50% 50%, rgba(255,255,255,.07) 0 1px, transparent 1px 4px);
+  }
+  .vinyl::after{ /* moving light streak, so the spin is visible */
+    content:"";position:absolute;inset:0;border-radius:50%;
+    background:conic-gradient(from 20deg, transparent 0 38%, rgba(255,255,255,.16) 47%, transparent 56%, transparent 100%);
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .vinyl .label{
+    position:absolute;inset:31%;border-radius:50%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;color:#fff;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.25), 0 0 0 3px rgba(0,0,0,.35);
+    font-size:11px;line-height:1.5;letter-spacing:.12em;
+    text-shadow:0 1px 6px rgba(0,0,0,.4);
+    padding:6px;
+  }
+  .vinyl .label b{font-size:12px;letter-spacing:.08em}
+  .vinyl .label small{font-size:8px;letter-spacing:.26em;opacity:.85}
+  .vinyl .hole{
+    position:absolute;left:50%;top:50%;width:12px;height:12px;
+    margin:-6px 0 0 -6px;border-radius:50%;
+    background:#000;box-shadow:0 0 0 2px rgba(255,255,255,.35), inset 0 0 3px rgba(255,255,255,.4);
+  }
+
+  /* the sleeve: tap to flip to the back tracklist */
+  .sleeve{
+    position:absolute;left:0;top:0;
+    width:var(--sv);height:var(--sv);
+    transform-style:preserve-3d;
+    transition:transform .7s cubic-bezier(.3,.7,.3,1);
+    cursor:pointer;
+    z-index:2;
+  }
+  .sleeve.flipped{transform:rotateY(180deg)}
+  .face{
+    position:absolute;inset:0;
+    backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    border-radius:6px;overflow:hidden;
+    box-shadow:0 24px 60px rgba(0,0,0,.75), 0 0 0 1px rgba(245,241,234,.14);
+  }
+  .face .art{position:absolute;inset:0;overflow:hidden;color:#fff}
+  .face .art::before{
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(115deg,rgba(255,255,255,.28) 0%,rgba(255,255,255,.05) 28%,transparent 48%,rgba(0,0,0,.14) 100%);
+    pointer-events:none;
+  }
+  .face .motif{
+    position:absolute;right:-18%;top:-22%;width:78%;height:78%;border-radius:50%;
+    background:rgba(255,255,255,.16);
+    box-shadow:0 0 0 14px rgba(255,255,255,.07), inset 0 0 60px rgba(255,255,255,.12);
+  }
+  .face .motif::after{
+    content:"";position:absolute;inset:22%;border-radius:50%;
+    border:1.5px solid rgba(255,255,255,.55);
+  }
+  .face .brand{
+    position:absolute;top:14px;left:16px;
+    font-size:10px;letter-spacing:.34em;font-weight:600;opacity:.92;
+    text-shadow:0 1px 8px rgba(0,0,0,.3);
+  }
+  .face .brand small{display:block;margin-top:3px;font-size:8px;letter-spacing:.3em;opacity:.75;font-weight:400}
+  .face .cap{
+    position:absolute;left:0;right:0;bottom:0;padding:0 18px 18px;
+    text-shadow:0 1px 10px rgba(0,0,0,.35);
+  }
+  .face h3{
+    font-family:"Songti SC","STSong",serif;
+    font-size:34px;line-height:1.12;letter-spacing:.04em;font-weight:600;
+  }
+  .face .artist{margin-top:7px;font-size:11px;letter-spacing:.3em;text-transform:uppercase;opacity:.9}
+  .face .tag{margin-top:9px;font-size:11px;letter-spacing:.18em;opacity:.85}
+
+  /* back of the sleeve: a tracklist */
+  .face.back{
+    transform:rotateY(180deg);
+    background:linear-gradient(160deg,#17171b 0%,#0c0c0f 100%);
+    color:#f5f1ea;
+    display:flex;flex-direction:column;
+    padding:20px 20px 16px;
+  }
+  .face.back .backhead{
+    font-size:10px;letter-spacing:.3em;color:#9db8a0;
+    padding-bottom:12px;border-bottom:1px solid rgba(245,241,234,.16);
+  }
+  .face.back .backhead b{color:#f5f1ea;font-size:12px;letter-spacing:.06em;margin-right:8px}
+  .track{
+    display:flex;align-items:baseline;gap:12px;
+    padding:11px 2px;border-bottom:1px solid rgba(245,241,234,.09);
+    font-size:13.5px;
+  }
+  .track:last-child{border-bottom:none}
+  .track .no{font-size:11px;color:#8e8a82;font-variant-numeric:tabular-nums;min-width:20px}
+  .track .tl{color:#c9c4bb;letter-spacing:.08em}
+  .track .tv{margin-left:auto;color:#f5f1ea;font-weight:600;text-align:right;letter-spacing:.04em;white-space:nowrap}
+  .track .tv.warn{color:#e07a6d}
+  .backfoot{margin-top:auto;padding-top:10px;font-size:10px;letter-spacing:.26em;color:#5c5952;text-align:center}
+
+  /* ---------- slim info line ---------- */
   .infobar{
-    padding:16px 20px 8px;text-align:center;
+    padding:14px 20px 6px;text-align:center;
     font-size:14px;color:#c9c4bb;letter-spacing:.06em;line-height:1.7;
     transition:opacity .3s ease;
-    min-height:56px;
+    min-height:52px;
   }
   .infobar.fading{opacity:.15}
   .infobar b{color:#f5f1ea;font-family:"Songti SC","STSong",serif;font-size:17px;letter-spacing:.06em;font-weight:600}
@@ -118,8 +249,8 @@
   .infobar .meta{display:block;font-size:12.5px;color:#8e8a82;letter-spacing:.1em}
   .infobar .meta b{font-family:inherit;font-size:12.5px;color:#c9c4bb}
   .hint{
-    padding:0 0 22px;text-align:center;
-    font-size:11px;letter-spacing:.22em;color:#5c5952;
+    padding:0 0 24px;text-align:center;
+    font-size:11px;letter-spacing:.22em;color:#5c5952;line-height:1.9;
   }
 
   @media (max-width:600px){
@@ -128,51 +259,97 @@
     .cover .artist{font-size:10px}
     .cover .tag{font-size:10px}
     .cover .cap{padding:0 13px 13px}
-    .stage{min-height:340px}
+    .stage{min-height:300px}
     .toplabel{font-size:11px;letter-spacing:.32em;text-indent:.32em}
+    .player{--sv:200px}
+    .face h3{font-size:23px}
+    .face .artist{font-size:10px}
+    .face .tag{font-size:10px}
+    .face .cap{padding:0 13px 13px}
+    .face.back{padding:14px 14px 12px}
+    .track{padding:8px 2px;font-size:12px}
+    .vinyl .label{font-size:9px}
+    .vinyl .label b{font-size:10px}
   }
   @media (prefers-reduced-motion:reduce){
-    .cover{transition:none}
+    .cover,.sleeve{transition:none}
+    .vinyl,.player{animation:none}
   }
 </style>
 </head>
 <body>
 
-  <div class="toplabel"><b>庄联</b> <i>·</i> 面膜 COVER FLOW</div>
+  <div class="aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i></div>
+
+  <header class="toplabel"><b>庄联</b> <i>·</i> 面膜 COVER FLOW</header>
 
   <main class="stage" id="stage" aria-label="面膜 Cover Flow 专辑墙">
     <div class="floor"></div>
     <!-- square album covers are rendered by JS -->
   </main>
 
+  <!-- Sleeve / MD Vinyl hero: the centred mask as a sleeve, vinyl slid out, tap to flip -->
+  <section class="hero" aria-label="当前面膜的唱片套与黑胶">
+    <div class="player" id="player">
+      <div class="vinyl" id="vinyl" aria-hidden="true">
+        <div class="label" id="vinylLabel"><b id="vinylName"></b><small>ZHUANG LIAN · 33⅓</small></div>
+        <div class="hole"></div>
+      </div>
+      <div class="sleeve" id="sleeve" role="button" aria-label="点一下翻到唱片套背面" tabindex="0">
+        <div class="face front">
+          <div class="art" id="sleeveFront">
+            <div class="motif"></div>
+            <div class="brand">庄联<small>ZHUANG LIAN</small></div>
+            <div class="cap">
+              <h3 id="sleeveName"></h3>
+              <div class="artist" id="sleeveEn"></div>
+              <div class="tag" id="sleeveEff"></div>
+            </div>
+          </div>
+        </div>
+        <div class="face back">
+          <div class="backhead"><b id="backName"></b>TRACKLIST · 背面曲目单</div>
+          <div class="track"><span class="no">01</span><span class="tl">功效</span><span class="tv" id="tEff"></span></div>
+          <div class="track"><span class="no">02</span><span class="tl">剩余</span><span class="tv" id="tRemain"></span></div>
+          <div class="track"><span class="no">03</span><span class="tl">保质期</span><span class="tv" id="tDays"></span></div>
+          <div class="track"><span class="no">04</span><span class="tl">上次使用</span><span class="tv" id="tLast"></span></div>
+          <div class="track"><span class="no">05</span><span class="tl">规格</span><span class="tv">25ml × 1 片</span></div>
+          <div class="backfoot">点一下翻回封面</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <div class="infobar" id="infobar" aria-live="polite">
     <span><b id="infoName"></b><span class="en" id="infoEn"></span></span>
     <span class="meta">剩余 <b id="infoRemain"></b> · 保质期还剩 <b id="infoDays"></b></span>
   </div>
-  <div class="hint">点击选片 · 左右拖动 · ← → 切换</div>
+  <div class="hint">上面翻专辑 · 点一下唱片套翻面看曲目单<br>点击选片 · 左右拖动 · ← → 切换</div>
 
 <script>
 "use strict";
-/* 8 款面膜，各是一张“专辑”：中文名 = 专辑名，英文名 = 艺人名 */
+/* 8 款面膜，各是一张“专辑”：中文名 = 专辑名，英文名 = 艺人名
+   glow1/glow2 = 环境光配色，label = 黑胶中心标贴颜色，last = 上次使用 */
 var MASKS = [
-  { name:"玻尿酸补水", en:"Hyaluronic",  eff:"深层补水", remain:3, total:5, days:87,  grad:"linear-gradient(155deg,#2f6fd0 0%,#5ea9e8 48%,#a8d2f5 100%)" },
-  { name:"积雪草修护", en:"Centella",    eff:"舒缓修护", remain:4, total:5, days:120, grad:"linear-gradient(155deg,#476b45 0%,#7ba075 48%,#b9cfaf 100%)" },
-  { name:"烟酰胺提亮", en:"Niacinamide", eff:"提亮肤色", remain:2, total:5, days:64,  grad:"linear-gradient(155deg,#c98f1e 0%,#eec46a 48%,#f8e2a8 100%)" },
-  { name:"玫瑰保湿",   en:"Rose",        eff:"玫瑰保湿", remain:5, total:5, days:145, grad:"linear-gradient(155deg,#b8436b 0%,#e58aa5 48%,#f6c3d2 100%)" },
-  { name:"茶树净痘",   en:"Tea Tree",    eff:"控油净痘", remain:1, total:5, days:32,  grad:"linear-gradient(155deg,#14685e 0%,#3fae9c 48%,#8fd8ca 100%)" },
-  { name:"胶原紧致",   en:"Collagen",    eff:"紧致弹润", remain:3, total:5, days:98,  grad:"linear-gradient(155deg,#5b3f96 0%,#9a7cc9 46%,#d9b45b 100%)" },
-  { name:"维C亮白",     en:"Vitamin C",   eff:"亮白透亮", remain:4, total:5, days:76,  grad:"linear-gradient(155deg,#c25a12 0%,#f08c3c 48%,#fbc27e 100%)" },
-  { name:"燕窝滋养",   en:"Bird's Nest", eff:"滋养修护", remain:2, total:5, days:210, grad:"linear-gradient(155deg,#9c8a68 0%,#d3c4a2 48%,#f2ead6 100%)" }
+  { name:"玻尿酸补水", en:"Hyaluronic",  eff:"深层补水 · 锁水保湿", remain:3, total:5, days:87,  last:"2026-12-08", grad:"linear-gradient(155deg,#2f6fd0 0%,#5ea9e8 48%,#a8d2f5 100%)", glow1:"#3f7fd0", glow2:"#9cc8f2", label:"#2f6fd0" },
+  { name:"积雪草修护", en:"Centella",    eff:"舒缓修护 · 泛红急救", remain:4, total:5, days:120, last:"2026-12-09", grad:"linear-gradient(155deg,#476b45 0%,#7ba075 48%,#b9cfaf 100%)", glow1:"#6f8f74", glow2:"#b9cfaf", label:"#476b45" },
+  { name:"烟酰胺提亮", en:"Niacinamide", eff:"提亮肤色 · 均匀暗沉", remain:2, total:5, days:64,  last:"2026-12-05", grad:"linear-gradient(155deg,#c98f1e 0%,#eec46a 48%,#f8e2a8 100%)", glow1:"#d9a441", glow2:"#f6dca0", label:"#c98f1e" },
+  { name:"玫瑰保湿",   en:"Rose",        eff:"玫瑰保湿 · 柔嫩水润", remain:5, total:5, days:145, last:"2026-12-10", grad:"linear-gradient(155deg,#b8436b 0%,#e58aa5 48%,#f6c3d2 100%)", glow1:"#c85a7a", glow2:"#f2b3c4", label:"#b8436b" },
+  { name:"茶树净痘",   en:"Tea Tree",    eff:"控油净痘 · 清爽调理", remain:1, total:5, days:32,  last:"2026-12-03", grad:"linear-gradient(155deg,#14685e 0%,#3fae9c 48%,#8fd8ca 100%)", glow1:"#1f7a6e", glow2:"#7fd0c0", label:"#14685e" },
+  { name:"胶原紧致",   en:"Collagen",    eff:"紧致弹润 · 淡纹",     remain:3, total:5, days:98,  last:"2026-12-07", grad:"linear-gradient(155deg,#5b3f96 0%,#9a7cc9 46%,#d9b45b 100%)", glow1:"#6d4fa3", glow2:"#d9b45b", label:"#5b3f96" },
+  { name:"维C亮白",     en:"Vitamin C",   eff:"亮白透亮 · 抗氧化",   remain:4, total:5, days:76,  last:"2026-12-06", grad:"linear-gradient(155deg,#c25a12 0%,#f08c3c 48%,#fbc27e 100%)", glow1:"#d96a1e", glow2:"#f9b26b", label:"#c25a12" },
+  { name:"燕窝滋养",   en:"Bird's Nest", eff:"滋养修护 · 奢润",     remain:2, total:5, days:210, last:"2026-12-02", grad:"linear-gradient(155deg,#9c8a68 0%,#d3c4a2 48%,#f2ead6 100%)", glow1:"#b8a888", glow2:"#f2ead6", label:"#9c8a68" }
 ];
 
 var stage   = document.getElementById("stage");
 var infobar = document.getElementById("infobar");
+var sleeve  = document.getElementById("sleeve");
 var current = 0;
 var covers  = [];
 var shades  = [];
 var wheelLock = false;
 
-/* ---- build square album covers ---- */
+/* ---- build square album covers (Cover Flow row) ---- */
 MASKS.forEach(function(m, i){
   var el = document.createElement("article");
   el.className = "cover";
@@ -186,7 +363,7 @@ MASKS.forEach(function(m, i){
       '<div class="cap">' +
         "<h3>" + m.name + "</h3>" +
         '<div class="artist">' + m.en + "</div>" +
-        '<div class="tag">' + m.eff + " · 面膜</div>" +
+        '<div class="tag">' + m.eff.split(" · ")[0] + " · 面膜</div>" +
       "</div>" +
     "</div>";
   el.addEventListener("click", function(){ if (i !== current) goTo(i); });
@@ -195,9 +372,7 @@ MASKS.forEach(function(m, i){
   shades.push(el.querySelector(".shade"));
 });
 
-/* Tight spacing: neighbours overlap the centre by about a third.
-   Cover 280px, spacing 118px, side covers rotateY 60deg so their
-   projected width is ~140px — inner edge lands ~48px from centre. */
+/* Tight spacing: neighbours overlap the centre by about a third. */
 function spacing(){
   return window.innerWidth < 600 ? 78 : 118;
 }
@@ -223,6 +398,29 @@ function layout(){
   });
 }
 
+/* ---- hero: sleeve front + back tracklist + vinyl label + ambient glow ---- */
+function renderHero(){
+  var m = MASKS[current];
+  /* always show the front when the album changes */
+  sleeve.classList.remove("flipped");
+  document.getElementById("sleeveFront").style.background = m.grad;
+  document.getElementById("sleeveName").textContent = m.name;
+  document.getElementById("sleeveEn").textContent = m.en + " Mask";
+  document.getElementById("sleeveEff").textContent = m.eff + " · 面膜";
+  document.getElementById("backName").textContent = m.name + "面膜";
+  document.getElementById("tEff").textContent = m.eff;
+  document.getElementById("tRemain").textContent = m.remain + " / " + m.total + " 片";
+  var td = document.getElementById("tDays");
+  td.textContent = "还剩 " + m.days + " 天";
+  td.className = "tv" + (m.days <= 40 ? " warn" : "");
+  document.getElementById("tLast").textContent = m.last;
+  document.getElementById("vinylLabel").style.background = m.label;
+  document.getElementById("vinylName").textContent = m.name;
+  /* ambient glow follows the centred cover's palette */
+  document.body.style.setProperty("--g1", m.glow1);
+  document.body.style.setProperty("--g2", m.glow2);
+}
+
 function renderInfo(){
   var m = MASKS[current];
   infobar.classList.add("fading");
@@ -240,10 +438,19 @@ function goTo(i){
   if (next === current) return;
   current = next;
   layout();
+  renderHero();
   renderInfo();
 }
 
-/* ---- interactions: keys / wheel / drag & swipe with flick ---- */
+/* ---- flip the sleeve: tap front -> back tracklist, tap again -> front ---- */
+sleeve.addEventListener("click", function(){
+  sleeve.classList.toggle("flipped");
+});
+sleeve.addEventListener("keydown", function(e){
+  if (e.key === "Enter" || e.key === " "){ e.preventDefault(); sleeve.classList.toggle("flipped"); }
+});
+
+/* ---- Cover Flow interactions: keys / wheel / drag & swipe with flick ---- */
 document.addEventListener("keydown", function(e){
   if (e.key === "ArrowLeft")  { goTo(current - 1); }
   if (e.key === "ArrowRight") { goTo(current + 1); }
@@ -281,6 +488,7 @@ window.addEventListener("resize", layout);
 /* ---- init: centre on the 4th album so both wings show ---- */
 current = 3;
 layout();
+renderHero();
 renderInfo();
 </script>
 </body>
