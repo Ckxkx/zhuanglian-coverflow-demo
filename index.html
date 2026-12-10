@@ -52,40 +52,26 @@
   .toggle button.on{background:#f5f1ea;color:#0a0a0a;font-weight:600}
   .toggle button:focus-visible{outline:2px solid #9db8a0;outline-offset:2px}
 
-  /* ---------- shared cover art (square 1:1 album, REAL product photo) ----------
-     v6.1: the cover is a real mask sachet, not a flat picture — the packet has
-     thickness. .cover::before is the sachet's dark side edge, offset down-right
-     behind the face; .cover::after is the foil's top light edge + bottom seal. */
+  /* ---------- shared cover: the packet itself, in its own portrait shape ----------
+     v7: the cover IS the mask sachet — tall portrait, tight-cropped to the
+     packet's own outline. No square tile, no blurred side-fill, and NO added
+     outline/ring/border around it. The only depth is the soft drop shadow
+     beneath the packet (a shadow, not an outline). The name sits BELOW the
+     packet as a small caption, never overlaid on the packet face.
+     --ar is the packet's own height/width ratio, set per cover from the crop. */
   .cover{
     position:absolute;left:50%;top:50%;
-    width:var(--cw,280px);height:var(--cw,280px);
-    margin-left:calc(var(--cw,280px) / -2);
-    margin-top:calc(var(--cw,280px) / -2);
+    width:var(--cw,200px);height:calc(var(--cw,200px) * var(--ar,1.45));
+    margin-left:calc(var(--cw,200px) / -2);
+    margin-top:calc(var(--cw,200px) * var(--ar,1.45) / -2);
     transform-style:preserve-3d;
     transition:transform .55s cubic-bezier(.22,.9,.28,1),opacity .55s ease,filter .55s ease;
-    box-shadow:0 24px 60px rgba(0,0,0,.7);
     cursor:pointer;
-    border-radius:6px;
   }
-  /* sachet side thickness: a dark layer peeking out down-right, like the
-     edge of a real foil packet seen from the side */
-  .cover::before{
-    content:"";position:absolute;inset:0;z-index:-1;
-    transform:translate(4px,6px);
-    background:linear-gradient(135deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,.78) 100%);
-    border-radius:6px;
-    box-shadow:0 10px 28px rgba(0,0,0,.55);
+  .cover .art{
+    position:absolute;inset:0;overflow:hidden;border-radius:8px;
+    box-shadow:0 24px 60px rgba(0,0,0,.7);
   }
-  /* foil top light edge: the thin bright rim along the packet's top seal */
-  .cover::after{
-    content:"";position:absolute;left:0;right:0;top:0;height:100%;z-index:4;
-    background:
-      linear-gradient(180deg,rgba(255,255,255,.30) 0,rgba(255,255,255,.05) 5px,transparent 12px),
-      linear-gradient(0deg,rgba(0,0,0,.22) 0,transparent 10px);
-    border-radius:6px;
-    pointer-events:none;
-  }
-  .cover .art{position:absolute;inset:0;overflow:hidden;border-radius:6px}
   .cover .art img{
     position:absolute;inset:0;width:100%;height:100%;
     object-fit:cover;display:block;
@@ -93,49 +79,34 @@
     animation-delay:var(--d,0ms);
   }
   @keyframes artIn{from{opacity:0;transform:scale(1.18)}to{opacity:1;transform:scale(1)}}
-  .cover .art::before{
-    content:"";position:absolute;inset:0;z-index:1;
-    background:linear-gradient(115deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.04) 28%,transparent 48%,rgba(0,0,0,.12) 100%);
-    pointer-events:none;
-  }
   .cover .shade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:2}
-  /* thin top spine strip — only visible in the vertical-stack mode (reference 1) */
-  .cover .spine{
-    display:none;
-    position:absolute;top:0;left:0;right:0;height:24px;z-index:3;
-    align-items:center;justify-content:center;gap:8px;
-    font-size:11px;letter-spacing:.06em;white-space:nowrap;overflow:hidden;
+  /* small caption BELOW the packet — never on the packet face */
+  .cover .cap{
+    position:absolute;top:calc(100% + 10px);left:-14px;right:-14px;z-index:2;
+    text-align:center;pointer-events:none;
   }
-  .cover .spine b{font-weight:700}
-  .cover .spine span{font-weight:400;opacity:.85}
-  /* small bottom label over the real photo: name + FAN BEAUTY */
-  .cover .label{
-    position:absolute;left:0;right:0;bottom:0;z-index:2;
-    padding:30px 14px 11px;text-align:left;color:#fff;
-    background:linear-gradient(180deg,transparent,rgba(0,0,0,.78));
-  }
-  .cover .label b{
+  .cover .cap b{
     display:block;font-family:"Songti SC","STSong",serif;
-    font-size:16px;line-height:1.25;letter-spacing:.02em;font-weight:600;
-    text-shadow:0 1px 8px rgba(0,0,0,.5);
+    font-size:14px;line-height:1.35;letter-spacing:.02em;font-weight:600;color:#f5f1ea;
+    text-shadow:0 1px 8px rgba(0,0,0,.6);
   }
-  .cover .label span{
-    display:block;margin-top:3px;font-size:10px;letter-spacing:.16em;opacity:.92;
-    text-shadow:0 1px 6px rgba(0,0,0,.5);
+  .cover .cap span{
+    display:block;margin-top:2px;font-size:9px;letter-spacing:.16em;color:#c9c4bb;
+    text-transform:uppercase;text-shadow:0 1px 6px rgba(0,0,0,.6);
+  }
+  .cover.is-centre .art{
+    box-shadow:0 30px 70px rgba(0,0,0,.8);
   }
   .cover.is-centre{
-    box-shadow:0 30px 70px rgba(0,0,0,.8),0 0 0 1px rgba(245,241,234,.18);
     animation:bob 3.4s ease-in-out infinite;
   }
-  /* the centred packet sits prouder: its side edge shows further */
-  .cover.is-centre::before{transform:translate(5px,8px)}
   @keyframes bob{0%,100%{translate:0 0}50%{translate:0 -8px}}
   .cover.is-far{opacity:0;pointer-events:none}
 
   /* ---------- MODE A: horizontal Cover Flow (reference 2) ---------- */
   .flow-stage{
     position:relative;
-    min-height:clamp(340px,58vw,460px);
+    min-height:clamp(400px,62vw,520px);
     margin-top:6px;
     perspective:1200px;
     perspective-origin:50% 42%;
@@ -150,14 +121,13 @@
     height:1px;
     background:linear-gradient(90deg,transparent,rgba(245,241,234,.22),transparent);
   }
-  .flow-stage .cover{
-    -webkit-box-reflect:below 10px linear-gradient(transparent 58%,rgba(255,255,255,.18));
-  }
 
-  /* ---------- MODE B: vertical album stack (reference 1) ---------- */
+  /* ---------- MODE B: vertical album stack (reference 1) ----------
+     v7: the caption is hidden here — it would be covered by the next packet
+     in the stack; the current mask's name is already in the info line below. */
   .stack-stage{
     position:relative;
-    height:clamp(560px,118vw,780px);
+    height:clamp(620px,120vw,820px);
     margin-top:2px;
     perspective:1100px;
     perspective-origin:50% 16%;
@@ -168,10 +138,10 @@
   }
   .stack-stage:active{cursor:grabbing}
   .stack-stage .cover{
-    --cw:300px;
+    --cw:210px;
     top:44%;
   }
-  .stack-stage .cover .spine{display:flex}
+  .stack-stage .cover .cap{display:none}
   .stack-caption{
     padding:6px 24px 4px;
     font-size:clamp(26px,6.4vw,40px);line-height:1.35;font-weight:700;letter-spacing:.02em;
@@ -201,14 +171,12 @@
   [hidden]{display:none !important}
 
   @media (max-width:600px){
-    .cover{--cw:190px}
-    .cover .label b{font-size:13px}
-    .cover .label span{font-size:9px}
-    .cover .label{padding:22px 10px 9px}
-    .cover .spine{height:19px;font-size:9px}
-    .flow-stage{min-height:300px}
-    .stack-stage{height:600px}
-    .stack-stage .cover{--cw:210px}
+    .cover{--cw:150px}
+    .cover .cap b{font-size:12px}
+    .cover .cap span{font-size:8px}
+    .flow-stage{min-height:360px}
+    .stack-stage{height:640px}
+    .stack-stage .cover{--cw:150px}
     .toplabel{font-size:11px;letter-spacing:.32em;text-indent:.32em}
   }
   @media (prefers-reduced-motion:reduce){
@@ -235,12 +203,12 @@
   <main class="stage-wrap">
     <section class="flow-stage" id="flowStage" aria-label="面膜横向 Cover Flow">
       <div class="floor"></div>
-      <!-- square album covers rendered by JS -->
+      <!-- portrait packet covers rendered by JS -->
     </section>
 
     <!-- MODE B: vertical album stack (reference image 1) -->
     <section class="stack-stage" id="stackStage" hidden aria-label="面膜纵向专辑堆叠">
-      <!-- square album covers rendered by JS -->
+      <!-- portrait packet covers rendered by JS -->
     </section>
     <div class="stack-caption" id="stackCaption" hidden>以黑胶呈现你的面膜，<br>轻点一张开始体验。</div>
   </main>
@@ -253,27 +221,26 @@
 
 <script>
 "use strict";
-/* v6.1: 12 款 FAN BEAUTY DIARY 面膜，各是一张“专辑”，封面是用户自己的实拍照片、
-   每片单独裁切 (assets/real-*.jpg)；12 张合照整张从未当作封面。
-   v6.1 相对 v6：全部 12 张按“整片完整露出来 + 与袋子主色匹配的虚化底”重新配过
-   （不再是居中硬裁，牌子/品名不再被切掉），封面加了面膜袋的厚度（侧边、顶边亮边、
-   底部封口），像一片真的面膜袋而不是平图
+/* v7: 12 款 FAN BEAUTY DIARY 面膜，封面就是面膜袋本身的轮廓 —
+   竖长 portrait，每片紧贴袋子边缘裁切 (assets/packet-*.jpg)，没有方形底板、
+   没有虚化填充、没有另外加的一圈轮廓/边框；只有袋子本身的封口边和一张
+   下面的软阴影。名字在袋子下面的小字，不压在袋子脸上。
    name = 专辑名，en = 英文名，eff = 功效，img = 封面照片
-   glow1/glow2 = 环境光配色，spineBg/spineColor = 纵向堆叠时顶部细边条配色
+   ar = 这张袋子照片自己的高/宽比，glow1/glow2 = 环境光配色
    grad = 照片加载失败时的兜底背景 */
 var MASKS = [
-  { name:"海葡萄凝水保湿面膜", en:"Sea Grape", eff:"深层补水", remain:4, total:5, days:92, img:"assets/real-seagrape.jpg", grad:"linear-gradient(155deg,#074f57 0%,#14808a 48%,#5fc4b8 100%)", glow1:"#0b5f63", glow2:"#5fc4b8", spineBg:"#0b2b2e", spineColor:"#d8f2ee" },
-  { name:"龙血菌菇发酵修护面膜", en:"Dragon's Blood", eff:"菌菇发酵修护", remain:3, total:5, days:118, img:"assets/real-dragons-blood.jpg", grad:"linear-gradient(155deg,#5e0c1a 0%,#a11a2e 48%,#d96a6a 100%)", glow1:"#7a1226", glow2:"#d96a6a", spineBg:"#3d0a12", spineColor:"#f6d7d7" },
-  { name:"油敷面膜", en:"Oil Mask", eff:"水油同补", remain:1, total:5, days:38, img:"assets/real-oil.jpg", grad:"linear-gradient(155deg,#8a5a10 0%,#d9a441 48%,#f2cf7e 100%)", glow1:"#a8741a", glow2:"#f2cf7e", spineBg:"#3d2a05", spineColor:"#fbeecb" },
-  { name:"积雪草安肌特护修红冰纱布面膜", en:"Centella", eff:"舒缓修红", remain:5, total:5, days:120, img:"assets/real-centella.jpg", grad:"linear-gradient(155deg,#9aa89a 0%,#cfd6cc 48%,#f2f2ee 100%)", glow1:"#8a9a8e", glow2:"#d8d8d0", spineBg:"#2e3430", spineColor:"#e8e8e0" },
-  { name:"黑云杉水光莹润睡美人面膜", en:"Sleeping Beauty", eff:"水光莹润", remain:2, total:5, days:88, img:"assets/real-sleeping-beauty.jpg", grad:"linear-gradient(155deg,#8a5a10 0%,#d9a441 48%,#f2cf7e 100%)", glow1:"#c98f2e", glow2:"#e8c87a", spineBg:"#4a2f05", spineColor:"#fbeecb" },
-  { name:"VC大桔美白面膜", en:"VC Orange", eff:"淡纹美白", remain:2, total:5, days:64, img:"assets/real-vc-orange.jpg", grad:"linear-gradient(155deg,#c25200 0%,#ff8c2e 48%,#ffb347 100%)", glow1:"#d95a00", glow2:"#ffb347", spineBg:"#7a2e00", spineColor:"#ffe8cc" },
-  { name:"美白晶透粉润美肌面膜", en:"Peony", eff:"粉润透亮", remain:5, total:5, days:145, img:"assets/real-peony.jpg", grad:"linear-gradient(155deg,#3a6a9a 0%,#7fa8cf 48%,#f2b3c4 100%)", glow1:"#3a6a9a", glow2:"#e8a0b4", spineBg:"#1f3247", spineColor:"#fbdcea" },
-  { name:"密罗木面膜", en:"Myrothamnus", eff:"舒缓保湿", remain:3, total:5, days:76, img:"assets/real-miluomu.jpg", grad:"linear-gradient(155deg,#2e5a3a 0%,#5d8a5a 48%,#a8c8a0 100%)", glow1:"#4a7a4a", glow2:"#8aa878", spineBg:"#1f331f", spineColor:"#dcead8" },
-  { name:"灵芝白松露琥珀面膜", en:"Reishi", eff:"淡纹滋润", remain:4, total:5, days:105, img:"assets/real-lingzhi.jpg", grad:"linear-gradient(155deg,#6b4218 0%,#a8742e 48%,#d9b078 100%)", glow1:"#8a5a28", glow2:"#d9b078", spineBg:"#3a2410", spineColor:"#f2e0c8" },
-  { name:"夜空猫面膜", en:"Night Cat", eff:"舒缓保湿", remain:2, total:5, days:60, img:"assets/real-night-cat.jpg", grad:"linear-gradient(155deg,#1a1a4a 0%,#36376f 48%,#7a7ab8 100%)", glow1:"#36376f", glow2:"#8a8ac0", spineBg:"#12122e", spineColor:"#d8d8f2" },
-  { name:"卡通女孩早安面膜", en:"Morning Mask", eff:"紧致抗皱", remain:1, total:5, days:45, img:"assets/real-cartoon-girl.jpg", grad:"linear-gradient(155deg,#a83a4a 0%,#d96a7a 48%,#f2a0a8 100%)", glow1:"#c85a6a", glow2:"#f2a0a8", spineBg:"#5e1f28", spineColor:"#fbdcea" },
-  { name:"和服女子面膜", en:"Kimono", eff:"保湿修护", remain:3, total:5, days:98, img:"assets/real-kimono.jpg", grad:"linear-gradient(155deg,#2e5a3a 0%,#5d8a6a 48%,#a8c8a0 100%)", glow1:"#4a7a5a", glow2:"#a8c8a0", spineBg:"#1f331f", spineColor:"#dcead8" }
+  { name:"海葡萄凝水保湿面膜", en:"Sea Grape", eff:"深层补水", remain:4, total:5, days:92, img:"assets/packet-seagrape.jpg", ar:1.381, grad:"linear-gradient(155deg,#074f57 0%,#14808a 48%,#5fc4b8 100%)", glow1:"#0b5f63", glow2:"#5fc4b8" },
+  { name:"龙血菌菇发酵修护面膜", en:"Dragon's Blood", eff:"菌菇发酵修护", remain:3, total:5, days:118, img:"assets/packet-dragons-blood.jpg", ar:1.451, grad:"linear-gradient(155deg,#5e0c1a 0%,#a11a2e 48%,#d96a6a 100%)", glow1:"#7a1226", glow2:"#d96a6a" },
+  { name:"油敷面膜", en:"Oil Mask", eff:"水油同补", remain:1, total:5, days:38, img:"assets/packet-oil.jpg", ar:1.572, grad:"linear-gradient(155deg,#8a5a10 0%,#d9a441 48%,#f2cf7e 100%)", glow1:"#a8741a", glow2:"#f2cf7e" },
+  { name:"积雪草安肌特护修红冰纱布面膜", en:"Centella", eff:"舒缓修红", remain:5, total:5, days:120, img:"assets/packet-centella.jpg", ar:1.378, grad:"linear-gradient(155deg,#9aa89a 0%,#cfd6cc 48%,#f2f2ee 100%)", glow1:"#8a9a8e", glow2:"#d8d8d0" },
+  { name:"黑云杉水光莹润睡美人面膜", en:"Sleeping Beauty", eff:"水光莹润", remain:2, total:5, days:88, img:"assets/packet-sleeping-beauty.jpg", ar:1.400, grad:"linear-gradient(155deg,#8a5a10 0%,#d9a441 48%,#f2cf7e 100%)", glow1:"#c98f2e", glow2:"#e8c87a" },
+  { name:"VC大桔美白面膜", en:"VC Orange", eff:"淡纹美白", remain:2, total:5, days:64, img:"assets/packet-vc-orange.jpg", ar:1.757, grad:"linear-gradient(155deg,#c25200 0%,#ff8c2e 48%,#ffb347 100%)", glow1:"#d95a00", glow2:"#ffb347" },
+  { name:"美白晶透粉润美肌面膜", en:"Peony", eff:"粉润透亮", remain:5, total:5, days:145, img:"assets/packet-peony.jpg", ar:1.782, grad:"linear-gradient(155deg,#3a6a9a 0%,#7fa8cf 48%,#f2b3c4 100%)", glow1:"#3a6a9a", glow2:"#e8a0b4" },
+  { name:"密罗木面膜", en:"Myrothamnus", eff:"舒缓保湿", remain:3, total:5, days:76, img:"assets/packet-miluomu.jpg", ar:1.639, grad:"linear-gradient(155deg,#2e5a3a 0%,#5d8a5a 48%,#a8c8a0 100%)", glow1:"#4a7a4a", glow2:"#8aa878" },
+  { name:"灵芝白松露琥珀面膜", en:"Reishi", eff:"淡纹滋润", remain:4, total:5, days:105, img:"assets/packet-lingzhi.jpg", ar:1.555, grad:"linear-gradient(155deg,#6b4218 0%,#a8742e 48%,#d9b078 100%)", glow1:"#8a5a28", glow2:"#d9b078" },
+  { name:"夜空猫面膜", en:"Night Cat", eff:"舒缓保湿", remain:2, total:5, days:60, img:"assets/packet-night-cat.jpg", ar:1.530, grad:"linear-gradient(155deg,#1a1a4a 0%,#36376f 48%,#7a7ab8 100%)", glow1:"#36376f", glow2:"#8a8ac0" },
+  { name:"卡通女孩早安面膜", en:"Morning Mask", eff:"紧致抗皱", remain:1, total:5, days:45, img:"assets/packet-cartoon-girl.jpg", ar:1.587, grad:"linear-gradient(155deg,#a83a4a 0%,#d96a7a 48%,#f2a0a8 100%)", glow1:"#c85a6a", glow2:"#f2a0a8" },
+  { name:"和服女子面膜", en:"Kimono", eff:"保湿修护", remain:3, total:5, days:98, img:"assets/packet-kimono.jpg", ar:1.651, grad:"linear-gradient(155deg,#2e5a3a 0%,#5d8a6a 48%,#a8c8a0 100%)", glow1:"#4a7a5a", glow2:"#a8c8a0" }
 ];
 
 var flowStage  = document.getElementById("flowStage");
@@ -295,9 +262,8 @@ function coverHTML(m){
   return '<div class="art" style="background:' + m.grad + '">' +
     '<img src="' + m.img + '" alt="' + m.name + '" draggable="false" decoding="async">' +
     '<div class="shade"></div>' +
-    '<div class="spine" style="background:' + m.spineBg + ';color:' + m.spineColor + '"><b>' + m.name + '</b><span>FAN BEAUTY</span></div>' +
-    '<div class="label"><b>' + m.name + '</b><span>FAN BEAUTY DIARY · ' + m.en + ' · ' + m.eff + '</span></div>' +
-  "</div>";
+  "</div>" +
+  '<div class="cap"><b>' + m.name + '</b><span>FAN BEAUTY DIARY · ' + m.en + '</span></div>';
 }
 
 /* ---- build both sets of covers from the same data ---- */
@@ -307,6 +273,7 @@ MASKS.forEach(function(m, i){
   f.setAttribute("role","button");
   f.setAttribute("aria-label", m.name);
   f.style.setProperty("--d", (i * 70) + "ms");
+  f.style.setProperty("--ar", m.ar);
   f.innerHTML = coverHTML(m);
   f.addEventListener("click", function(){ if (i !== current) { goTo(i); pauseAutoplay(); } });
   flowStage.appendChild(f);
@@ -318,6 +285,7 @@ MASKS.forEach(function(m, i){
   s.setAttribute("role","button");
   s.setAttribute("aria-label", m.name);
   s.style.setProperty("--d", (i * 70) + "ms");
+  s.style.setProperty("--ar", m.ar);
   s.innerHTML = coverHTML(m);
   s.addEventListener("click", function(){ if (i !== current) { goTo(i); pauseAutoplay(); } });
   stackStage.appendChild(s);
@@ -352,7 +320,7 @@ function layoutFlow(){
    Reference 1: covers lie almost flat, tilted forward (rotateX), the current
    one largest and clearest, neighbours smaller, tilted further, fading away,
    the farthest one blurred. Top spine strip stays readable at the top edge. */
-function stackSpacing(){ return window.innerWidth < 600 ? 92 : 126; }
+function stackSpacing(){ return window.innerWidth < 600 ? 100 : 140; }
 function layoutStack(){
   var sp = stackSpacing();
   stackCovers.forEach(function(el, i){
