@@ -34,17 +34,17 @@ function shortName(n){ return String(n).replace(/（.*?）|\(.*?\)/g,"").replace
 function brandCover(b){
   var p = b.products[b.hero||0];
   return '<div class="cover brand" style="'+vars(b)+'"><div class="bg"></div>'+
-    '<span class="tag">'+b.products.length+' 款</span>'+
+    
     '<img class="prod" src="'+p.thumb.replace("-t.webp",".webp")+'" alt="" loading="lazy" draggable="false">'+
     '<div class="t"><b>'+esc(b.cn)+'</b><i>'+esc(b.en)+'</i></div></div>';
 }
-function cutSrc(p,thumb){ return p.img.replace(".webp", thumb ? "-cut-t.webp" : "-cut.webp"); }
-function prodCover(b,p,i,thumb){
-  // 真实外轮廓：抠图 + 几层错开的“厚度”做出立体感
-  var src=cutSrc(p,thumb), layers="";
-  for(var k=6;k>=1;k--) layers+='<img class="edge" src="'+src+'" alt="" draggable="false" style="transform:translate('+(k*.9)+'px,'+(-k*.55)+'px)">';
-  return '<div class="shape">'+layers+'<img class="front" src="'+src+'" alt="" draggable="false" loading="lazy"></div>';
+function prodCover(b,p,i){
+  return '<div class="cover" style="'+vars(b,i)+'"><div class="bg"></div>'+
+    
+    '<img class="prod" src="'+p.thumb+'" data-hi="'+p.img+'" alt="" loading="lazy" draggable="false">'+
+    '<div class="t"><b style="font-size:calc(var(--s) * .072)">'+esc(shortName(p.cn))+'</b><i>'+esc(b.en)+'</i></div></div>';
 }
+
 /* ---------- 状态 ---------- */
 var mode = "flow", brand = null, items = [], pos = 0, target = 0, S = 0;
 
@@ -62,7 +62,7 @@ function size(){ var w=innerWidth, h=innerHeight; S = Math.round(Math.min(w*0.64
 function buildFlow(){
   size();
   track.innerHTML = items.map(function(it,i){
-    return '<div class="fi'+(it.p?' is-prod':'')+'" data-i="'+i+'" style="--s:'+S+'px">'+(it.p?prodCover(it.b,it.p,it.i,true):brandCover(it.b))+'<div class="shade"></div></div>';
+    return '<div class="fi" data-i="'+i+'" style="--s:'+S+'px">'+(it.p?prodCover(it.b,it.p,it.i):brandCover(it.b))+'<div class="shade"></div></div>';
   }).join("");
   nodes = [].slice.call(track.children);
   pos = target = 0; render(); caption();
@@ -130,8 +130,8 @@ function buildStack(){
     var ink = lum(sp)>.45?"#111":"#fff";
     var main = it.p ? shortName(it.p.cn) : b.cn, sub = it.p ? stock(b,it.p)+" 片" : b.en;
     return '<div class="si" data-i="'+i+'" style="--w:'+W+'px"><div class="slab">'+
-      '<div class="spine'+(it.p?' light':'')+'" style="--sp:'+sp+';--spink:'+ink+'"><b>'+esc(main)+'</b><span>'+esc(sub)+'</span></div>'+
-      '<div class="face">'+(it.p?prodCover(b,it.p,it.i,true):brandCover(b))+'</div></div></div>';
+      '<div class="spine" style="--sp:'+sp+';--spink:'+ink+'"><b>'+esc(main)+'</b><span>'+esc(sub)+'</span></div>'+
+      '<div class="face">'+(it.p?prodCover(b,it.p,it.i):brandCover(b))+'</div></div></div>';
   }).join("") + '<div class="stack-fade"></div>';
   slabs=[].slice.call(list.querySelectorAll(".slab"));
   stackEl.scrollTop=0; stackFrame();
@@ -163,7 +163,7 @@ $("back").onclick=function(){ var from=brand; brand=null; build(); var k=BR.inde
 var sheetOpen=false, cur=null;
 function openSheet(b,p){
   cur={b:b,p:p};
-  $("sImg").src=cutSrc(p); $("sBrand").textContent=b.cn+" · "+b.en;
+  $("sImg").src=p.img; $("sBrand").textContent=b.cn+" · "+b.en;
   $("sName").textContent=p.cn; $("sEn").textContent=p.en||"";
   $("sSrc").href=p.src||"#"; $("sSrc").style.display=p.src?"":"none";
   fill(); $("mask").classList.add("on"); $("sheet").classList.add("on"); $("sheet").setAttribute("aria-hidden","false"); sheetOpen=true;
