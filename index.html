@@ -52,7 +52,10 @@
   .toggle button.on{background:#f5f1ea;color:#0a0a0a;font-weight:600}
   .toggle button:focus-visible{outline:2px solid #9db8a0;outline-offset:2px}
 
-  /* ---------- shared cover art (square 1:1 album, REAL product photo) ---------- */
+  /* ---------- shared cover art (square 1:1 album, REAL product photo) ----------
+     v6.1: the cover is a real mask sachet, not a flat picture — the packet has
+     thickness. .cover::before is the sachet's dark side edge, offset down-right
+     behind the face; .cover::after is the foil's top light edge + bottom seal. */
   .cover{
     position:absolute;left:50%;top:50%;
     width:var(--cw,280px);height:var(--cw,280px);
@@ -62,8 +65,27 @@
     transition:transform .55s cubic-bezier(.22,.9,.28,1),opacity .55s ease,filter .55s ease;
     box-shadow:0 24px 60px rgba(0,0,0,.7);
     cursor:pointer;
+    border-radius:6px;
   }
-  .cover .art{position:absolute;inset:0;overflow:hidden}
+  /* sachet side thickness: a dark layer peeking out down-right, like the
+     edge of a real foil packet seen from the side */
+  .cover::before{
+    content:"";position:absolute;inset:0;z-index:-1;
+    transform:translate(4px,6px);
+    background:linear-gradient(135deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,.78) 100%);
+    border-radius:6px;
+    box-shadow:0 10px 28px rgba(0,0,0,.55);
+  }
+  /* foil top light edge: the thin bright rim along the packet's top seal */
+  .cover::after{
+    content:"";position:absolute;left:0;right:0;top:0;height:100%;z-index:4;
+    background:
+      linear-gradient(180deg,rgba(255,255,255,.30) 0,rgba(255,255,255,.05) 5px,transparent 12px),
+      linear-gradient(0deg,rgba(0,0,0,.22) 0,transparent 10px);
+    border-radius:6px;
+    pointer-events:none;
+  }
+  .cover .art{position:absolute;inset:0;overflow:hidden;border-radius:6px}
   .cover .art img{
     position:absolute;inset:0;width:100%;height:100%;
     object-fit:cover;display:block;
@@ -105,6 +127,8 @@
     box-shadow:0 30px 70px rgba(0,0,0,.8),0 0 0 1px rgba(245,241,234,.18);
     animation:bob 3.4s ease-in-out infinite;
   }
+  /* the centred packet sits prouder: its side edge shows further */
+  .cover.is-centre::before{transform:translate(5px,8px)}
   @keyframes bob{0%,100%{translate:0 0}50%{translate:0 -8px}}
   .cover.is-far{opacity:0;pointer-events:none}
 
@@ -229,19 +253,27 @@
 
 <script>
 "use strict";
-/* 8 款 FAN BEAUTY DIARY 真实面膜，各是一张“专辑”，封面是真实产品照片 (assets/)
+/* v6.1: 12 款 FAN BEAUTY DIARY 面膜，各是一张“专辑”，封面是用户自己的实拍照片、
+   每片单独裁切 (assets/real-*.jpg)；12 张合照整张从未当作封面。
+   v6.1 相对 v6：全部 12 张按“整片完整露出来 + 与袋子主色匹配的虚化底”重新配过
+   （不再是居中硬裁，牌子/品名不再被切掉），封面加了面膜袋的厚度（侧边、顶边亮边、
+   底部封口），像一片真的面膜袋而不是平图
    name = 专辑名，en = 英文名，eff = 功效，img = 封面照片
    glow1/glow2 = 环境光配色，spineBg/spineColor = 纵向堆叠时顶部细边条配色
    grad = 照片加载失败时的兜底背景 */
 var MASKS = [
-  { name:"海葡萄凝水保湿面膜", en:"Sea Grape",     eff:"深层补水",       remain:4, total:5, days:92,  img:"assets/sea-grape.jpg",     grad:"linear-gradient(155deg,#074f57 0%,#14808a 48%,#5fc4b8 100%)", glow1:"#0b5f63", glow2:"#5fc4b8", spineBg:"#0b2b2e", spineColor:"#d8f2ee" },
-  { name:"龙血保湿菌菇面膜",   en:"Dragon's Blood", eff:"舒缓修护维稳",   remain:3, total:5, days:118, img:"assets/dragons-blood.jpg", grad:"linear-gradient(155deg,#5e0c1a 0%,#a11a2e 48%,#d96a6a 100%)", glow1:"#7a1226", glow2:"#d96a6a", spineBg:"#3d0a12", spineColor:"#f6d7d7" },
-  { name:"VC大桔美白面膜",     en:"VC Orange",     eff:"温和焕白提亮",   remain:2, total:5, days:64,  img:"assets/vc-orange.jpg",     grad:"linear-gradient(155deg,#c25200 0%,#ff8c2e 48%,#ffb347 100%)", glow1:"#d95a00", glow2:"#ffb347", spineBg:"#7a2e00", spineColor:"#ffe8cc" },
-  { name:"芍药粉光晶透面膜",   en:"Peony",         eff:"粉光透亮美白",   remain:5, total:5, days:145, img:"assets/peony.jpg",         grad:"linear-gradient(155deg,#b8436b 0%,#f08bb0 48%,#f9c2d4 100%)", glow1:"#c85a7a", glow2:"#f2b3c4", spineBg:"#5e1f38", spineColor:"#fbdcea" },
-  { name:"冰钻逆光活颜面膜",   en:"Ice Diamond",   eff:"逆光紧致提亮",   remain:3, total:5, days:87,  img:"assets/ice-diamond.jpg",   grad:"linear-gradient(155deg,#2e5a8a 0%,#7fa8cf 48%,#dfeefc 100%)", glow1:"#2e5a8a", glow2:"#a9cbe8", spineBg:"#12283f", spineColor:"#dbeafe" },
-  { name:"油敷面膜",           en:"Oil Mask",      eff:"水油同补",       remain:1, total:5, days:38,  img:"assets/oil-mask.jpg",      grad:"linear-gradient(155deg,#8a5a10 0%,#d9a441 48%,#f2cf7e 100%)", glow1:"#a8741a", glow2:"#f2cf7e", spineBg:"#3d2a05", spineColor:"#fbeecb" },
-  { name:"泥好酸小杯泥膜",     en:"Mud Mask",      eff:"清洁疏通",       remain:4, total:5, days:76,  img:"assets/mud-cup.jpg",       grad:"linear-gradient(155deg,#4a3b28 0%,#7d6b4a 48%,#a8b078 100%)", glow1:"#6b5a3a", glow2:"#a8b078", spineBg:"#241c10", spineColor:"#e8e0c8" },
-  { name:"水煮蛋小杯冻膜",     en:"Egg Jelly",     eff:"毛孔细腻",       remain:2, total:5, days:210, img:"assets/egg-jelly.jpg",     grad:"linear-gradient(155deg,#9c8a68 0%,#d3c4a2 48%,#f6efdd 100%)", glow1:"#b8a888", glow2:"#f2ead6", spineBg:"#4a3f2a", spineColor:"#f6efdd" }
+  { name:"海葡萄凝水保湿面膜", en:"Sea Grape", eff:"深层补水", remain:4, total:5, days:92, img:"assets/real-seagrape.jpg", grad:"linear-gradient(155deg,#074f57 0%,#14808a 48%,#5fc4b8 100%)", glow1:"#0b5f63", glow2:"#5fc4b8", spineBg:"#0b2b2e", spineColor:"#d8f2ee" },
+  { name:"龙血菌菇发酵修护面膜", en:"Dragon's Blood", eff:"菌菇发酵修护", remain:3, total:5, days:118, img:"assets/real-dragons-blood.jpg", grad:"linear-gradient(155deg,#5e0c1a 0%,#a11a2e 48%,#d96a6a 100%)", glow1:"#7a1226", glow2:"#d96a6a", spineBg:"#3d0a12", spineColor:"#f6d7d7" },
+  { name:"油敷面膜", en:"Oil Mask", eff:"水油同补", remain:1, total:5, days:38, img:"assets/real-oil.jpg", grad:"linear-gradient(155deg,#8a5a10 0%,#d9a441 48%,#f2cf7e 100%)", glow1:"#a8741a", glow2:"#f2cf7e", spineBg:"#3d2a05", spineColor:"#fbeecb" },
+  { name:"积雪草安肌特护修红冰纱布面膜", en:"Centella", eff:"舒缓修红", remain:5, total:5, days:120, img:"assets/real-centella.jpg", grad:"linear-gradient(155deg,#9aa89a 0%,#cfd6cc 48%,#f2f2ee 100%)", glow1:"#8a9a8e", glow2:"#d8d8d0", spineBg:"#2e3430", spineColor:"#e8e8e0" },
+  { name:"黑云杉水光莹润睡美人面膜", en:"Sleeping Beauty", eff:"水光莹润", remain:2, total:5, days:88, img:"assets/real-sleeping-beauty.jpg", grad:"linear-gradient(155deg,#8a5a10 0%,#d9a441 48%,#f2cf7e 100%)", glow1:"#c98f2e", glow2:"#e8c87a", spineBg:"#4a2f05", spineColor:"#fbeecb" },
+  { name:"VC大桔美白面膜", en:"VC Orange", eff:"淡纹美白", remain:2, total:5, days:64, img:"assets/real-vc-orange.jpg", grad:"linear-gradient(155deg,#c25200 0%,#ff8c2e 48%,#ffb347 100%)", glow1:"#d95a00", glow2:"#ffb347", spineBg:"#7a2e00", spineColor:"#ffe8cc" },
+  { name:"美白晶透粉润美肌面膜", en:"Peony", eff:"粉润透亮", remain:5, total:5, days:145, img:"assets/real-peony.jpg", grad:"linear-gradient(155deg,#3a6a9a 0%,#7fa8cf 48%,#f2b3c4 100%)", glow1:"#3a6a9a", glow2:"#e8a0b4", spineBg:"#1f3247", spineColor:"#fbdcea" },
+  { name:"密罗木面膜", en:"Myrothamnus", eff:"舒缓保湿", remain:3, total:5, days:76, img:"assets/real-miluomu.jpg", grad:"linear-gradient(155deg,#2e5a3a 0%,#5d8a5a 48%,#a8c8a0 100%)", glow1:"#4a7a4a", glow2:"#8aa878", spineBg:"#1f331f", spineColor:"#dcead8" },
+  { name:"灵芝白松露琥珀面膜", en:"Reishi", eff:"淡纹滋润", remain:4, total:5, days:105, img:"assets/real-lingzhi.jpg", grad:"linear-gradient(155deg,#6b4218 0%,#a8742e 48%,#d9b078 100%)", glow1:"#8a5a28", glow2:"#d9b078", spineBg:"#3a2410", spineColor:"#f2e0c8" },
+  { name:"夜空猫面膜", en:"Night Cat", eff:"舒缓保湿", remain:2, total:5, days:60, img:"assets/real-night-cat.jpg", grad:"linear-gradient(155deg,#1a1a4a 0%,#36376f 48%,#7a7ab8 100%)", glow1:"#36376f", glow2:"#8a8ac0", spineBg:"#12122e", spineColor:"#d8d8f2" },
+  { name:"卡通女孩早安面膜", en:"Morning Mask", eff:"紧致抗皱", remain:1, total:5, days:45, img:"assets/real-cartoon-girl.jpg", grad:"linear-gradient(155deg,#a83a4a 0%,#d96a7a 48%,#f2a0a8 100%)", glow1:"#c85a6a", glow2:"#f2a0a8", spineBg:"#5e1f28", spineColor:"#fbdcea" },
+  { name:"和服女子面膜", en:"Kimono", eff:"保湿修护", remain:3, total:5, days:98, img:"assets/real-kimono.jpg", grad:"linear-gradient(155deg,#2e5a3a 0%,#5d8a6a 48%,#a8c8a0 100%)", glow1:"#4a7a5a", glow2:"#a8c8a0", spineBg:"#1f331f", spineColor:"#dcead8" }
 ];
 
 var flowStage  = document.getElementById("flowStage");
