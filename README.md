@@ -1,2 +1,26 @@
-# zhuanglian-coverflow-demo
-Standalone Cover Flow demo for face masks in Zhuanglian — flip through masks like album covers. Testbed before merging into Zhuanglian.
+# 庄联 · 面膜 Cover Flow
+
+独立演示页面：把面膜像 iOS 音乐 Cover Flow 一样横着翻出来，中间一片正对放大，两边斜着递进，底下有倒影。
+
+> 效果好再合入庄联主 App；现在只是一个独立 testbed，不动庄联仓库。
+
+## 怎么看 / How to view
+
+- 直接双击打开 `index.html` 即可（单文件，无需联网、无外部 CDN / 字体 / 图片）。
+- 或用 GitHub Pages 发布后访问（把本目录推到仓库后开启 Pages，入口即 `index.html`）。
+
+## 玩法 / Interactions
+
+- 点击两侧的面膜包 → 居中
+- 左右拖动 / 滑动 → 翻页
+- `←` `→` 方向键、鼠标滚轮、底部 ‹ › 按钮和圆点 → 切换
+- 下方详情卡随居中面膜实时更新：功效标签、剩余片数与进度条、保质期天数、上次使用日期
+
+## 包含 / Contents
+
+- `index.html` — 全部内容（HTML + CSS + JS）在一个文件里，8 款面膜包均为纯 CSS 绘制
+- `README.md` — 本说明
+
+## 8 款面膜 / Masks
+
+玻尿酸补水、积雪草修护、烟酰胺提亮、玫瑰保湿、茶树净痘、胶原紧致、维C亮白、燕窝滋养。
